@@ -1,6 +1,3 @@
-date,type,category,description,amount,account
-2026-09-01,Income,Salary,Gaji,8000000,BNI
-2026-09-02,Expense,Kost,Sewa kost,500000,BNI
-2026-09-03,Expense,Food,Makan,35000,BNI
-2026-09-04,Expense,Gym,Membership,210000,BNI
-2026-09-05,Expense,Fuel,Bensin,100000,BNI
+date,type,note,amount,account
+2026-09-01,Income,Gaji September,8000000,BNI — Liquid Cash
+2026-09-05,Saving,Tabungan September,3500000,BNI — Liquid Cash

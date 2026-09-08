@@ -103,10 +103,13 @@ def load_assets():
 
 def load_goals():
     if not GOAL_FILE.exists():
-        return pd.DataFrame(columns=["goal", "target", "current"])
+        return pd.DataFrame(columns=["goal", "target", "current", "unit"])
     df = pd.read_csv(GOAL_FILE)
     df["target"] = pd.to_numeric(df["target"], errors="coerce").fillna(0)
     df["current"] = pd.to_numeric(df["current"], errors="coerce").fillna(0)
+    # Fitur kompatibilitas untuk CSV lama
+    if "unit" not in df.columns:
+        df["unit"] = "Rp"
     return df
 
 def append_csv(df, path):
@@ -540,21 +543,22 @@ elif page == "Goals":
     st.write("")
 
     # -----------------------------------------------------
-    # Allocation Check (Virtual Tagging Safeguard)
+    # Allocation Check (Hanya Hitung Rupiah)
     # -----------------------------------------------------
     latest_assets = latest_asset_balances(assets)
     total_assets = latest_assets["balance"].sum() if not latest_assets.empty else 0
     
     if not goals.empty:
         latest_goals = goals.drop_duplicates(subset=["goal"], keep="last")
-        total_allocated = latest_goals["current"].sum()
+        # PENTING: Hanya Rupiah yang dihitung agar Gram emas tidak ikut tercampur
+        total_allocated = latest_goals[latest_goals["unit"] == "Rp"]["current"].sum()
     else:
         latest_goals = pd.DataFrame()
         total_allocated = 0
         
     unallocated = total_assets - total_allocated
 
-    st.subheader("Asset Allocation Check")
+    st.subheader("Asset Allocation Check (Tunai)")
     c1, c2, c3 = st.columns(3)
     c1.metric("Total Real Assets", rupiah(total_assets))
     c2.metric("Total Tagged to Goals", rupiah(total_allocated))
@@ -566,7 +570,7 @@ elif page == "Goals":
     )
 
     if unallocated < 0:
-        st.error("⚠️ Peringatan: Total alokasi target finansial lo melebihi uang fisik yang ada di rekening! Segera sesuaikan nilai Current Amount.")
+        st.error("⚠️ Peringatan: Total alokasi target tunai lo melebihi uang fisik yang ada di rekening!")
         
     st.write("---")
 
@@ -584,13 +588,13 @@ elif page == "Goals":
                 with col1:
                     selected_goal = st.selectbox("Pilih Target", latest_goals["goal"].tolist())
                 with col2:
-                    add_amount = st.number_input("Nominal yang Ditambahkan", min_value=0, step=100000, format="%d")
+                    add_amount = st.number_input("Nominal Tambahan (Gunakan minus untuk tarik)", step=1.0)
                 
                 submit_update = st.form_submit_button("Update Progress", use_container_width=True)
                 
                 if submit_update:
-                    if add_amount <= 0:
-                        st.error("Nominal tambahan harus lebih dari 0.")
+                    if add_amount == 0:
+                        st.error("Nominal tidak boleh 0.")
                     else:
                         old_record = latest_goals[latest_goals["goal"] == selected_goal].iloc[0]
                         new_current = old_record["current"] + add_amount
@@ -598,21 +602,26 @@ elif page == "Goals":
                         update_record = pd.DataFrame([{
                             "goal": selected_goal,
                             "target": old_record["target"],
-                            "current": new_current
+                            "current": new_current,
+                            "unit": old_record["unit"]
                         }])
                         append_csv(update_record, GOAL_FILE)
-                        st.success(f"Progress {selected_goal} berhasil ditambah {rupiah(add_amount)}.")
+                        
+                        unit_label = "Gram" if old_record["unit"] == "Gram" else "Rp"
+                        st.success(f"Progress {selected_goal} berhasil diupdate sebesar {add_amount:,.2f} {unit_label}.")
                         st.rerun()
                         
         with tab2:
             with st.form("new_goal_form"):
-                col1, col2, col3 = st.columns(3)
+                col1, col2, col3, col4 = st.columns([3, 1, 2, 2])
                 with col1:
-                    goal_name = st.text_input("Goal Name", placeholder="Contoh: Dana Darurat")
+                    goal_name = st.text_input("Goal Name", placeholder="Nikah (Emas)")
                 with col2:
-                    target_amount = st.number_input("Target Amount", min_value=0, step=100000, format="%d")
+                    goal_unit = st.selectbox("Satuan", ["Rp", "Gram"])
                 with col3:
-                    current_amount = st.number_input("Initial Amount", min_value=0, step=100000, format="%d")
+                    target_amount = st.number_input("Target", min_value=0.0, step=1.0)
+                with col4:
+                    current_amount = st.number_input("Terkumpul", min_value=0.0, step=1.0)
 
                 submit_new = st.form_submit_button("Save New Goal", use_container_width=True)
 
@@ -627,23 +636,25 @@ elif page == "Goals":
                         new_goal = pd.DataFrame([{
                             "goal": goal_name,
                             "target": target_amount,
-                            "current": current_amount
+                            "current": current_amount,
+                            "unit": goal_unit
                         }])
                         append_csv(new_goal, GOAL_FILE)
                         st.success("Target finansial baru berhasil dibuat.")
                         st.rerun()
 
     else:
-        # Tampilan jika belum ada goal sama sekali
         with st.container(border=True):
             with st.form("new_goal_form_initial"):
-                col1, col2, col3 = st.columns(3)
+                col1, col2, col3, col4 = st.columns([3, 1, 2, 2])
                 with col1:
-                    goal_name = st.text_input("Goal Name", placeholder="Contoh: Dana Darurat")
+                    goal_name = st.text_input("Goal Name", placeholder="Nikah (Emas)")
                 with col2:
-                    target_amount = st.number_input("Target Amount", min_value=0, step=100000, format="%d")
+                    goal_unit = st.selectbox("Satuan", ["Rp", "Gram"])
                 with col3:
-                    current_amount = st.number_input("Initial Amount", min_value=0, step=100000, format="%d")
+                    target_amount = st.number_input("Target Amount", min_value=0.0, step=1.0)
+                with col4:
+                    current_amount = st.number_input("Initial Amount", min_value=0.0, step=1.0)
 
                 submit_initial = st.form_submit_button("Save Goal", use_container_width=True)
 
@@ -656,7 +667,8 @@ elif page == "Goals":
                         new_goal = pd.DataFrame([{
                             "goal": goal_name,
                             "target": target_amount,
-                            "current": current_amount
+                            "current": current_amount,
+                            "unit": goal_unit
                         }])
                         append_csv(new_goal, GOAL_FILE)
                         st.success("Target finansial berhasil dibuat.")
@@ -671,24 +683,36 @@ elif page == "Goals":
         for i, (_, goal) in enumerate(latest_goals.iterrows()):
             target = goal["target"]
             current = goal["current"]
+            unit = goal.get("unit", "Rp")
             
             progress = (current / target) if target > 0 else 0
             progress = min(max(progress, 0), 1)
+            
+            # Formatting pintar berdasarkan satuan
+            if unit == "Gram":
+                fmt_curr = f"{current:,.2f} gr"
+                fmt_tgt = f"{target:,.2f} gr"
+            else:
+                fmt_curr = rupiah(current)
+                fmt_tgt = rupiah(target)
 
             with cols[i % len(cols)]:
                 with st.container(border=True):
                     st.subheader(goal["goal"])
                     st.metric("Progress", f"{progress * 100:.1f}%")
                     st.progress(progress)
-                    st.caption(f"{rupiah(current)} of {rupiah(target)}")
+                    st.caption(f"{fmt_curr} of {fmt_tgt}")
 
         st.write("---")
         with st.expander("🗑️ Delete a Goal Record"):
-            goals["delete_label"] = (
-                goals["goal"] + " | Target: " + 
-                goals["target"].map(rupiah) + " | Terkumpul: " + 
-                goals["current"].map(rupiah)
-            )
+            
+            def format_delete_label(row):
+                u = row.get("unit", "Rp")
+                if u == "Gram":
+                    return f'{row["goal"]} | Target: {row["target"]:.2f} gr | Terkumpul: {row["current"]:.2f} gr'
+                return f'{row["goal"]} | Target: {rupiah(row["target"])} | Terkumpul: {rupiah(row["current"])}'
+
+            goals["delete_label"] = goals.apply(format_delete_label, axis=1)
             
             options = goals["delete_label"].to_dict()
             selected_idx = st.selectbox(

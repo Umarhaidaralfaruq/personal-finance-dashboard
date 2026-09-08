@@ -610,7 +610,41 @@ elif page == "Assets":
 
         st.dataframe(pd.DataFrame(display), use_container_width=True, hide_index=True)
         total = latest["balance"].sum()
+
         st.metric("Total Assets", rupiah(total))
+
+        st.write("---")
+        st.subheader("Asset History")
+        
+        # Tampilkan tabel riwayat input aset
+        history = assets.sort_values("date", ascending=False).copy()
+        history_display = history.copy()
+        history_display["date"] = history_display["date"].dt.strftime("%d %b %Y")
+        history_display["balance"] = history_display["balance"].map(rupiah)
+        
+        st.dataframe(history_display, use_container_width=True, hide_index=True)
+
+        with st.expander("🗑️ Delete Asset Record"):
+            history["delete_label"] = (
+                history["date"].dt.strftime("%Y-%m-%d") + " | " + 
+                history["account"] + " | " + 
+                history["balance"].map(rupiah)
+            )
+            
+            options = history["delete_label"].to_dict()
+            selected_idx = st.selectbox(
+                "Pilih data aset yang ingin dihapus", 
+                options=list(options.keys()), 
+                format_func=lambda x: options[x]
+            )
+            
+            if st.button("Delete Selected Asset", type="primary"):
+                raw_df = pd.read_csv(ASSET_FILE)
+                raw_df = raw_df.drop(selected_idx)
+                raw_df.to_csv(ASSET_FILE, index=False)
+                st.success("Asset record berhasil dihapus.")
+                st.rerun()
+
     else:
         st.info("Belum ada asset snapshot.")
 

@@ -538,6 +538,40 @@ elif page == "Goals":
     st.markdown('<div class="muted">Track the things you are saving for.</div>', unsafe_allow_html=True)
     st.write("")
 
+    # -----------------------------------------------------
+    # Allocation Check (Virtual Tagging Safeguard)
+    # -----------------------------------------------------
+    latest_assets = latest_asset_balances(assets)
+    total_assets = latest_assets["balance"].sum() if not latest_assets.empty else 0
+    
+    if not goals.empty:
+        latest_goals = goals.drop_duplicates(subset=["goal"], keep="last")
+        total_allocated = latest_goals["current"].sum()
+    else:
+        latest_goals = pd.DataFrame()
+        total_allocated = 0
+        
+    unallocated = total_assets - total_allocated
+
+    st.subheader("Asset Allocation Check")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Total Real Assets", rupiah(total_assets))
+    c2.metric("Total Tagged to Goals", rupiah(total_allocated))
+    c3.metric(
+        "Unallocated Balance", 
+        rupiah(unallocated),
+        delta="Over-allocated!" if unallocated < 0 else "Safe to allocate",
+        delta_color="inverse" if unallocated < 0 else "normal"
+    )
+
+    if unallocated < 0:
+        st.error("⚠️ Peringatan: Total alokasi target finansial lo melebihi uang fisik yang ada di rekening! Segera sesuaikan nilai Current Amount.")
+        
+    st.write("---")
+
+    # -----------------------------------------------------
+    # Form
+    # -----------------------------------------------------
     with st.container(border=True):
         st.subheader("Set / Update Target Finansial")
 
@@ -571,8 +605,7 @@ elif page == "Goals":
     st.write("")
     st.subheader("Current Progress")
 
-    if not goals.empty:
-        latest_goals = goals.drop_duplicates(subset=["goal"], keep="last")
+    if not latest_goals.empty:
         cols = st.columns(min(len(latest_goals), 3) if len(latest_goals) > 0 else 1)
 
         for i, (_, goal) in enumerate(latest_goals.iterrows()):

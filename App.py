@@ -543,261 +543,113 @@ if page == "Overview":
 # =========================================================
 
 elif page == "Monthly Report":
-
     st.title("Monthly Report")
-
-    st.markdown(
-        '<div class="muted">Catat pemasukan dan tabungan. Detail pengeluaran tidak diperlukan.</div>',
-        unsafe_allow_html=True
-    )
-
+    st.markdown('<div class="muted">Catat pemasukan dan pengeluaran. Tabungan dihitung otomatis.</div>', unsafe_allow_html=True)
     st.write("")
 
-    # -----------------------------------------------------
-    # Add transaction
-    # -----------------------------------------------------
-
     with st.container(border=True):
-
         st.subheader("Add Record")
-
         with st.form("transaction_form"):
-
             col1, col2 = st.columns(2)
-
             with col1:
-
-                transaction_date = st.date_input(
-                    "Date",
-                    value=date.today()
-                )
-
-                transaction_type = st.selectbox(
-                    "Type",
-                    [
-                        "Income",
-                        "Saving"
-                    ]
-                )
-
+                transaction_date = st.date_input("Date", value=date.today())
+                transaction_type = st.selectbox("Type", ["Income", "Expense"])
             with col2:
-
-                account = st.selectbox(
-                    "Account",
-                    list(
-                        ACCOUNT_OPTIONS.keys()
-                    )
-                )
-
-                amount = st.number_input(
-                    "Amount",
-                    min_value=0,
-                    step=100000,
-                    format="%d"
-                )
-
-            note = st.text_input(
-                "Note",
-                placeholder="Contoh: Gaji September / Saving September"
-            )
-
-            submit = st.form_submit_button(
-                "Save Record",
-                use_container_width=True
-            )
+                account = st.selectbox("Account", list(ACCOUNT_OPTIONS.keys()))
+                amount = st.number_input("Amount", min_value=0, step=100000, format="%d")
+            
+            note = st.text_input("Note", placeholder="Contoh: Gaji September / Belanja Bulanan")
+            submit = st.form_submit_button("Save Record", use_container_width=True)
 
             if submit:
-
                 if amount <= 0:
-
-                    st.error(
-                        "Amount harus lebih dari 0."
-                    )
-
+                    st.error("Amount harus lebih dari 0.")
                 else:
-
-                    new_record = pd.DataFrame([
-                        {
-                            "date": transaction_date,
-                            "type": transaction_type,
-                            "note": note,
-                            "amount": amount,
-                            "account": account,
-                        }
-                    ])
-
-                    append_csv(
-                        new_record,
-                        TRANSACTION_FILE
-                    )
-
-                    st.success(
-                        "Record berhasil disimpan."
-                    )
-
+                    new_record = pd.DataFrame([{
+                        "date": transaction_date, "type": transaction_type, 
+                        "note": note, "amount": amount, "account": account
+                    }])
+                    append_csv(new_record, TRANSACTION_FILE)
+                    st.success("Record berhasil disimpan.")
                     st.rerun()
 
     st.write("")
-
-    # -----------------------------------------------------
-    # Monthly summary
-    # -----------------------------------------------------
-
     st.subheader("Monthly Summary")
 
     if not transactions.empty:
-
         monthly = (
-            transactions.assign(
-                month=transactions["date"]
-                .dt
-                .to_period("M")
-                .astype(str)
-            )
-            .groupby(
-                ["month", "type"],
-                as_index=False
-            )["amount"]
-            .sum()
+            transactions.assign(month=transactions["date"].dt.to_period("M").astype(str))
+            .groupby(["month", "type"], as_index=False)["amount"].sum()
         )
-
-        pivot = monthly.pivot(
-            index="month",
-            columns="type",
-            values="amount"
-        ).fillna(0)
-
-        for col in [
-            "Income",
-            "Saving"
-        ]:
-            if col not in pivot.columns:
-                pivot[col] = 0
-
-        pivot["Expense"] = (
-            pivot["Income"]
-            - pivot["Saving"]
-        )
-
+        pivot = monthly.pivot(index="month", columns="type", values="amount").fillna(0)
+        
+        for col in ["Income", "Expense"]:
+            if col not in pivot.columns: pivot[col] = 0
+            
+        pivot["Saving"] = pivot["Income"] - pivot["Expense"]
         pivot["Saving Rate"] = 0.0
-
+        
         mask = pivot["Income"] > 0
+        pivot.loc[mask, "Saving Rate"] = (pivot.loc[mask, "Saving"] / pivot.loc[mask, "Income"] * 100)
 
-        pivot.loc[
-            mask,
-            "Saving Rate"
-        ] = (
-            pivot.loc[
-                mask,
-                "Saving"
-            ]
-            / pivot.loc[
-                mask,
-                "Income"
-            ]
-            * 100
-        )
-
-        summary = pivot.reset_index()
-
-        summary = summary[
-            [
-                "month",
-                "Income",
-                "Expense",
-                "Saving",
-                "Saving Rate"
-            ]
-        ]
-
-        summary["Income"] = (
-            summary["Income"]
-            .map(rupiah)
-        )
-
-        summary["Expense"] = (
-            summary["Expense"]
-            .map(rupiah)
-        )
-
-        summary["Saving"] = (
-            summary["Saving"]
-            .map(rupiah)
-        )
-
-        summary["Saving Rate"] = (
-            summary["Saving Rate"]
-            .map(lambda x: f"{x:.1f}%")
-        )
-
-        summary = summary.rename(
-            columns={
-                "month": "Month"
-            }
-        )
-
+        summary = pivot.reset_index()[["month", "Income", "Expense", "Saving", "Saving Rate"]]
+        summary["Income"] = summary["Income"].map(rupiah)
+        summary["Expense"] = summary["Expense"].map(rupiah)
+        summary["Saving"] = summary["Saving"].map(rupiah)
+        summary["Saving Rate"] = summary["Saving Rate"].map(lambda x: f"{x:.1f}%")
+        
         st.dataframe(
-            summary.sort_values(
-                "Month",
-                ascending=False
-            ),
-            use_container_width=True,
-            hide_index=True
+            summary.rename(columns={"month": "Month"}).sort_values("Month", ascending=False),
+            use_container_width=True, hide_index=True
         )
 
         st.write("")
-
         st.subheader("Record History")
 
-        history = (
-            transactions
-            .sort_values(
-                "date",
-                ascending=False
-            )
-            .copy()
-        )
-
-        history["date"] = (
-            history["date"]
-            .dt
-            .strftime("%d %b %Y")
-        )
-
-        history["amount"] = (
-            history["amount"]
-            .map(rupiah)
-        )
-
-        history = history.rename(
-            columns={
-                "date": "Date",
-                "type": "Type",
-                "note": "Note",
-                "amount": "Amount",
-                "account": "Account",
-            }
-        )
-
+        history = transactions.sort_values("date", ascending=False).copy()
+        history_display = history.copy()
+        history_display["date"] = history_display["date"].dt.strftime("%d %b %Y")
+        history_display["amount"] = history_display["amount"].map(rupiah)
+        
         st.dataframe(
-            history[
-                [
-                    "Date",
-                    "Type",
-                    "Note",
-                    "Amount",
-                    "Account",
-                ]
-            ],
-            use_container_width=True,
-            hide_index=True,
+            history_display[["date", "type", "note", "amount", "account"]].rename(
+                columns=lambda x: x.title()
+            ),
+            use_container_width=True, hide_index=True,
         )
+
+        # -----------------------------------------------------
+        # Delete Feature
+        # -----------------------------------------------------
+        st.write("")
+        with st.expander("🗑️ Delete a Record"):
+            # Create a readable string for the dropdown identifying each transaction
+            history["delete_label"] = (
+                history["date"].dt.strftime("%Y-%m-%d") + " | " + 
+                history["type"] + " | " + 
+                history["amount"].map(rupiah) + " | " + 
+                history["note"].astype(str)
+            )
+            
+            # Use the dataframe index as the unique identifier for deletion
+            options = history["delete_label"].to_dict()
+            
+            selected_idx = st.selectbox(
+                "Select transaction to delete", 
+                options=list(options.keys()), 
+                format_func=lambda x: options[x]
+            )
+            
+            if st.button("Delete Selected Record", type="primary"):
+                # Reload raw CSV to avoid date formatting issues during save
+                raw_df = pd.read_csv(TRANSACTION_FILE)
+                raw_df = raw_df.drop(selected_idx)
+                raw_df.to_csv(TRANSACTION_FILE, index=False)
+                st.success("Record deleted successfully.")
+                st.rerun()
 
     else:
-
-        st.info(
-            "Belum ada data."
-        )
+        st.info("Belum ada data.")
 
 
 # =========================================================

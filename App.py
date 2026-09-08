@@ -570,37 +570,96 @@ elif page == "Goals":
     st.write("---")
 
     # -----------------------------------------------------
-    # Form
+    # Form: Tabs untuk Update vs Buat Baru
     # -----------------------------------------------------
-    with st.container(border=True):
-        st.subheader("Set / Update Target Finansial")
+    st.subheader("Kelola Target Finansial")
 
-        with st.form("goal_form"):
-            col1, col2, col3 = st.columns(3)
+    if not latest_goals.empty:
+        tab1, tab2 = st.tabs(["📈 Update Progress", "➕ Buat Target Baru"])
+        
+        with tab1:
+            with st.form("update_goal_form"):
+                col1, col2 = st.columns(2)
+                with col1:
+                    selected_goal = st.selectbox("Pilih Target", latest_goals["goal"].tolist())
+                with col2:
+                    add_amount = st.number_input("Nominal yang Ditambahkan", min_value=0, step=100000, format="%d")
+                
+                submit_update = st.form_submit_button("Update Progress", use_container_width=True)
+                
+                if submit_update:
+                    if add_amount <= 0:
+                        st.error("Nominal tambahan harus lebih dari 0.")
+                    else:
+                        old_record = latest_goals[latest_goals["goal"] == selected_goal].iloc[0]
+                        new_current = old_record["current"] + add_amount
+                        
+                        update_record = pd.DataFrame([{
+                            "goal": selected_goal,
+                            "target": old_record["target"],
+                            "current": new_current
+                        }])
+                        append_csv(update_record, GOAL_FILE)
+                        st.success(f"Progress {selected_goal} berhasil ditambah {rupiah(add_amount)}.")
+                        st.rerun()
+                        
+        with tab2:
+            with st.form("new_goal_form"):
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    goal_name = st.text_input("Goal Name", placeholder="Contoh: Dana Darurat")
+                with col2:
+                    target_amount = st.number_input("Target Amount", min_value=0, step=100000, format="%d")
+                with col3:
+                    current_amount = st.number_input("Initial Amount", min_value=0, step=100000, format="%d")
 
-            with col1:
-                goal_name = st.text_input("Goal Name", placeholder="Contoh: Dana Darurat")
-            with col2:
-                target_amount = st.number_input("Target Amount", min_value=0, step=100000, format="%d")
-            with col3:
-                current_amount = st.number_input("Current Amount", min_value=0, step=100000, format="%d")
+                submit_new = st.form_submit_button("Save New Goal", use_container_width=True)
 
-            submit_goal = st.form_submit_button("Save Goal", use_container_width=True)
+                if submit_new:
+                    if not goal_name:
+                        st.error("Nama target tidak boleh kosong.")
+                    elif goal_name in latest_goals["goal"].values:
+                        st.error("Nama target sudah ada! Gunakan tab 'Update Progress'.")
+                    elif target_amount <= 0:
+                        st.error("Target harus lebih dari 0.")
+                    else:
+                        new_goal = pd.DataFrame([{
+                            "goal": goal_name,
+                            "target": target_amount,
+                            "current": current_amount
+                        }])
+                        append_csv(new_goal, GOAL_FILE)
+                        st.success("Target finansial baru berhasil dibuat.")
+                        st.rerun()
 
-            if submit_goal:
-                if not goal_name:
-                    st.error("Nama target tidak boleh kosong.")
-                elif target_amount <= 0:
-                    st.error("Target harus lebih dari 0.")
-                else:
-                    new_goal = pd.DataFrame([{
-                        "goal": goal_name,
-                        "target": target_amount,
-                        "current": current_amount
-                    }])
-                    append_csv(new_goal, GOAL_FILE)
-                    st.success("Target finansial berhasil disimpan.")
-                    st.rerun()
+    else:
+        # Tampilan jika belum ada goal sama sekali
+        with st.container(border=True):
+            with st.form("new_goal_form_initial"):
+                col1, col2, col3 = st.columns(3)
+                with col1:
+                    goal_name = st.text_input("Goal Name", placeholder="Contoh: Dana Darurat")
+                with col2:
+                    target_amount = st.number_input("Target Amount", min_value=0, step=100000, format="%d")
+                with col3:
+                    current_amount = st.number_input("Initial Amount", min_value=0, step=100000, format="%d")
+
+                submit_initial = st.form_submit_button("Save Goal", use_container_width=True)
+
+                if submit_initial:
+                    if not goal_name:
+                        st.error("Nama target tidak boleh kosong.")
+                    elif target_amount <= 0:
+                        st.error("Target harus lebih dari 0.")
+                    else:
+                        new_goal = pd.DataFrame([{
+                            "goal": goal_name,
+                            "target": target_amount,
+                            "current": current_amount
+                        }])
+                        append_csv(new_goal, GOAL_FILE)
+                        st.success("Target finansial berhasil dibuat.")
+                        st.rerun()
 
     st.write("")
     st.subheader("Current Progress")

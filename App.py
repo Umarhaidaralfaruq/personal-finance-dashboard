@@ -20,7 +20,7 @@ DATA_DIR.mkdir(exist_ok=True)
 
 TRANSACTION_FILE = DATA_DIR / "transactions.csv"
 ASSET_FILE = DATA_DIR / "assets.csv"
-GOAL_FILE = DATA_DIR / "goals.csv"
+GOAL_FILE = DATA_DIR / ".csv"
 
 
 # =========================================================
@@ -166,7 +166,7 @@ def load_assets():
     return df.dropna(subset=["date"])
 
 
-def load_goals():
+def load_():
     if not GOAL_FILE.exists():
         return pd.DataFrame(
             columns=[
@@ -202,7 +202,7 @@ def latest_asset_balances(assets):
 
 transactions = load_transactions()
 assets = load_assets()
-goals = load_goals()
+ = load_()
 
 
 # =========================================================
@@ -225,7 +225,7 @@ with st.sidebar:
 
     page = st.radio(
         "Navigation",
-        ["Overview", "Monthly Report", "Assets", "Goals"],
+        ["Overview", "Monthly Report", "Assets", ""],
         label_visibility="collapsed"
     )
 
@@ -659,12 +659,57 @@ elif page == "Goals":
     st.markdown('<div class="muted">Track the things you are saving for.</div>', unsafe_allow_html=True)
     st.write("")
 
-    if not goals.empty:
-        cols = st.columns(min(len(goals), 3))
+    # -----------------------------------------------------
+    # Add / Update Goal Form
+    # -----------------------------------------------------
+    with st.container(border=True):
+        st.subheader("Set / Update Target Finansial")
 
-        for i, (_, goal) in enumerate(goals.iterrows()):
+        with st.form("goal_form"):
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                goal_name = st.text_input("Goal Name", placeholder="Contoh: Dana Darurat")
+            with col2:
+                target_amount = st.number_input("Target Amount", min_value=0, step=100000, format="%d")
+            with col3:
+                current_amount = st.number_input("Current Amount", min_value=0, step=100000, format="%d")
+
+            submit_goal = st.form_submit_button("Save Goal", use_container_width=True)
+
+            if submit_goal:
+                if not goal_name:
+                    st.error("Nama target tidak boleh kosong.")
+                elif target_amount <= 0:
+                    st.error("Target harus lebih dari 0.")
+                else:
+                    new_goal = pd.DataFrame([{
+                        "goal": goal_name,
+                        "target": target_amount,
+                        "current": current_amount
+                    }])
+                    append_csv(new_goal, GOAL_FILE)
+                    st.success("Target finansial berhasil disimpan.")
+                    st.rerun()
+
+    st.write("")
+
+    # -----------------------------------------------------
+    # Current Goals Display
+    # -----------------------------------------------------
+    st.subheader("Current Progress")
+
+    if not goals.empty:
+        # Mengambil data terbaru jika ada nama goal yang sama (Update)
+        latest_goals = goals.drop_duplicates(subset=["goal"], keep="last")
+        
+        # Setup kolom dinamis (maksimal 3 kolom sejajar)
+        cols = st.columns(min(len(latest_goals), 3) if len(latest_goals) > 0 else 1)
+
+        for i, (_, goal) in enumerate(latest_goals.iterrows()):
             target = goal["target"]
             current = goal["current"]
+            
             progress = (current / target) if target > 0 else 0
             progress = min(max(progress, 0), 1)
 
@@ -674,6 +719,31 @@ elif page == "Goals":
                     st.metric("Progress", f"{progress * 100:.1f}%")
                     st.progress(progress)
                     st.caption(f"{rupiah(current)} of {rupiah(target)}")
+
+        # -----------------------------------------------------
+        # Delete Feature
+        # -----------------------------------------------------
+        st.write("---")
+        with st.expander("🗑️ Delete a Goal Record"):
+            goals["delete_label"] = (
+                goals["goal"] + " | Target: " + 
+                goals["target"].map(rupiah) + " | Terkumpul: " + 
+                goals["current"].map(rupiah)
+            )
+            
+            options = goals["delete_label"].to_dict()
+            selected_idx = st.selectbox(
+                "Pilih riwayat target yang ingin dihapus", 
+                options=list(options.keys()), 
+                format_func=lambda x: options[x]
+            )
+            
+            if st.button("Delete Selected Goal", type="primary"):
+                raw_df = pd.read_csv(GOAL_FILE)
+                raw_df = raw_df.drop(selected_idx)
+                raw_df.to_csv(GOAL_FILE, index=False)
+                st.success("Goal record berhasil dihapus.")
+                st.rerun()
 
     else:
         st.info("Belum ada financial goal.")

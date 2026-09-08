@@ -1,0 +1,6 @@
+date,type,category,description,amount,account
+2026-09-01,Income,Salary,Gaji,8000000,BNI
+2026-09-02,Expense,Kost,Sewa kost,500000,BNI
+2026-09-03,Expense,Food,Makan,35000,BNI
+2026-09-04,Expense,Gym,Membership,210000,BNI
+2026-09-05,Expense,Fuel,Bensin,100000,BNI

@@ -31,6 +31,7 @@ ACCOUNT_OPTIONS = {
     "BRI — Liquid Cash": "Liquid Cash",
     "BNI — Liquid Cash": "Liquid Cash",
     "SeaBank — Liquid Cash": "Liquid Cash",
+    "SeaBank — Deposito": "Deposito",
     "Bibit — Investment": "Investment",
 }
 
@@ -358,39 +359,17 @@ if page == "Overview":
     # -----------------------------------------------------
 
     if not transactions.empty:
+        latest_month = transactions["date"].dt.to_period("M").max()
+        month_data = transactions[transactions["date"].dt.to_period("M") == latest_month]
 
-        latest_month = (
-            transactions["date"]
-            .dt.to_period("M")
-            .max()
-        )
-
-        month_data = transactions[
-            transactions["date"]
-            .dt.to_period("M") == latest_month
-        ]
-
-        monthly_income = month_data.loc[
-            month_data["type"] == "Income",
-            "amount"
-        ].sum()
-
-        monthly_saving = month_data.loc[
-            month_data["type"] == "Saving",
-            "amount"
-        ].sum()
-
-        monthly_expense = (
-            monthly_income - monthly_saving
-        )
-
+        monthly_income = month_data.loc[month_data["type"] == "Income", "amount"].sum()
+        monthly_expense = month_data.loc[month_data["type"] == "Expense", "amount"].sum()
+        monthly_saving = monthly_income - monthly_expense
         month_label = latest_month.strftime("%B %Y")
-
     else:
-
         monthly_income = 0
-        monthly_saving = 0
         monthly_expense = 0
+        monthly_saving = 0
         month_label = "-"
 
     # -----------------------------------------------------
@@ -424,70 +403,34 @@ if page == "Overview":
     # -----------------------------------------------------
     # Monthly performance
     # -----------------------------------------------------
-
-    left, right = st.columns(
-        [1.6, 1],
-        gap="large"
-    )
+    left, right = st.columns([1.6, 1], gap="large")
 
     with left:
-
         st.subheader("Monthly Cashflow")
-
         if not transactions.empty:
-
             monthly = (
-                transactions.assign(
-                    month=transactions["date"]
-                    .dt
-                    .to_period("M")
-                    .astype(str)
-                )
-                .groupby(
-                    ["month", "type"],
-                    as_index=False
-                )["amount"]
+                transactions.assign(month=transactions["date"].dt.to_period("M").astype(str))
+                .groupby(["month", "type"], as_index=False)["amount"]
                 .sum()
             )
 
-            pivot = monthly.pivot(
-                index="month",
-                columns="type",
-                values="amount"
-            ).fillna(0)
-
-            for col in [
-                "Income",
-                "Saving"
-            ]:
+            pivot = monthly.pivot(index="month", columns="type", values="amount").fillna(0)
+            
+            for col in ["Income", "Expense"]:
                 if col not in pivot.columns:
                     pivot[col] = 0
 
-            pivot["Expense"] = (
-                pivot["Income"]
-                - pivot["Saving"]
-            )
+            pivot["Saving"] = pivot["Income"] - pivot["Expense"]
 
-            chart_data = (
-                pivot.reset_index()
-                .melt(
-                    id_vars="month",
-                    value_vars=[
-                        "Income",
-                        "Saving",
-                        "Expense"
-                    ],
-                    var_name="Type",
-                    value_name="Amount"
-                )
+            chart_data = pivot.reset_index().melt(
+                id_vars="month",
+                value_vars=["Income", "Expense", "Saving"],
+                var_name="Type",
+                value_name="Amount"
             )
 
             fig = px.bar(
-                chart_data,
-                x="month",
-                y="Amount",
-                color="Type",
-                barmode="group",
+                chart_data, x="month", y="Amount", color="Type", barmode="group",
             )
 
             fig.update_layout(

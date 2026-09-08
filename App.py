@@ -31,8 +31,8 @@ ACCOUNT_OPTIONS = {
     "BRI — Liquid Cash": "Liquid Cash",
     "BNI — Liquid Cash": "Liquid Cash",
     "SeaBank — Liquid Cash": "Liquid Cash",
-    "SeaBank — Deposito": "Deposito",
     "Bibit — Investment": "Investment",
+    "Piutang — Keluarga": "Receivable",
 }
 
 

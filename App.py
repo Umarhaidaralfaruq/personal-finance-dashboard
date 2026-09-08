@@ -536,7 +536,39 @@ if page == "Overview":
             st.info(
                 "Belum ada asset snapshot."
             )
+    # =========================================================
+    # RECONCILIATION: ASSET GROWTH VS SAVING (TAMBAHKAN DI SINI)
+    # =========================================================
+    st.write("---")
+    st.subheader("Asset Growth vs Saving")
+    
+    if not assets.empty and len(assets["date"].dt.to_period("M").unique()) > 1:
+        asset_monthly = (
+            assets.sort_values("date")
+            .groupby([assets["date"].dt.to_period("M"), "account"])
+            .last()["balance"]
+            .groupby(level=0).sum()
+        )
+        
+        if latest_month in asset_monthly.index and (latest_month - 1) in asset_monthly.index:
+            actual_growth = asset_monthly[latest_month] - asset_monthly[latest_month - 1]
+        else:
+            actual_growth = 0
+    else:
+        actual_growth = 0
 
+    untracked_leak = actual_growth - monthly_saving
+
+    g1, g2, g3 = st.columns(3)
+    g1.metric("Expected Saving (Transactions)", rupiah(monthly_saving))
+    g2.metric("Actual Asset Growth (Snapshots)", rupiah(actual_growth))
+    
+    g3.metric(
+        "Unrecorded Difference", 
+        rupiah(untracked_leak),
+        delta="Leak/Loss" if untracked_leak < 0 else "Extra Gain",
+        delta_color="normal"
+    )
 
 # =========================================================
 # MONTHLY REPORT

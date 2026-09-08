@@ -590,7 +590,7 @@ elif page == "Monthly Report":
     st.markdown('<div class="muted">Catat pemasukan dan pengeluaran. Tabungan dihitung otomatis.</div>', unsafe_allow_html=True)
     st.write("")
 
-st.subheader("Add Record")
+        st.subheader("Add Record")
 
         with st.form("transaction_form"):
 

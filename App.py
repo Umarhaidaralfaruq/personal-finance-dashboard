@@ -312,17 +312,17 @@ with st.sidebar:
         "Data is stored locally in CSV files."
     )
     st.write("")
-        st.write("")
-        with st.expander("⚠️ Danger Zone"):
-            if st.button("Reset All Data", type="primary", use_container_width=True):
-                # Hapus file jika ada
-                for file in [TRANSACTION_FILE, ASSET_FILE, GOAL_FILE]:
-                    if file.exists():
-                        file.unlink()
-                
-                # Hapus cache agar data kosong langsung ter-render
-                st.cache_data.clear() 
-                st.rerun()
+    st.write("")
+    with st.expander("⚠️ Danger Zone"):
+        if st.button("Reset All Data", type="primary", use_container_width=True):
+            # Hapus file jika ada
+            for file in [TRANSACTION_FILE, ASSET_FILE, GOAL_FILE]:
+                if file.exists():
+                    file.unlink()
+            
+            # Hapus cache agar data kosong langsung ter-render
+            st.cache_data.clear() 
+            st.rerun()
 
 # =========================================================
 # OVERVIEW

@@ -590,19 +590,36 @@ elif page == "Monthly Report":
     st.markdown('<div class="muted">Catat pemasukan dan pengeluaran. Tabungan dihitung otomatis.</div>', unsafe_allow_html=True)
     st.write("")
 
-    with st.container(border=True):
-        st.subheader("Add Record")
+st.subheader("Add Record")
+
         with st.form("transaction_form"):
+
             col1, col2 = st.columns(2)
+
             with col1:
                 transaction_date = st.date_input("Date", value=date.today())
                 transaction_type = st.selectbox("Type", ["Income", "Expense"])
+
             with col2:
                 account = st.selectbox("Account", list(ACCOUNT_OPTIONS.keys()))
                 amount = st.number_input("Amount", min_value=0, step=100000, format="%d")
-            
-            note = st.text_input("Note", placeholder="Contoh: Gaji September / Belanja Bulanan")
+
+            # --- GANTI BAGIAN INI ---
+            note = st.selectbox(
+                "Note / Kategori",
+                [
+                    "Gaji", 
+                    "Tunjangan", 
+                    "Uang Makan", 
+                    "Bulanan",
+                    "Lainnya" # Selalu sediakan opsi lainnya untuk jaga-jaga
+                ]
+            )
+            # ------------------------
+
             submit = st.form_submit_button("Save Record", use_container_width=True)
+            
+            # ... (kode if submit ke bawah tetap sama) ...
 
             if submit:
                 if amount <= 0:

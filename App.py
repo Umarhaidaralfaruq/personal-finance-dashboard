@@ -104,12 +104,23 @@ def load_assets():
 def load_goals():
     if not GOAL_FILE.exists():
         return pd.DataFrame(columns=["goal", "target", "current", "unit"])
-    df = pd.read_csv(GOAL_FILE)
+    
+    try:
+        # Mencoba membaca file CSV
+        df = pd.read_csv(GOAL_FILE)
+    except pd.errors.ParserError:
+        # Jika file korup/kolom berantakan, hapus file rusak tersebut
+        GOAL_FILE.unlink()
+        st.warning("Data goals.csv sebelumnya korup dan telah di-reset otomatis.")
+        return pd.DataFrame(columns=["goal", "target", "current", "unit"])
+
     df["target"] = pd.to_numeric(df["target"], errors="coerce").fillna(0)
     df["current"] = pd.to_numeric(df["current"], errors="coerce").fillna(0)
+    
     # Fitur kompatibilitas untuk CSV lama
     if "unit" not in df.columns:
         df["unit"] = "Rp"
+        
     return df
 
 def append_csv(df, path):

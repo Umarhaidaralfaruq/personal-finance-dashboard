@@ -33,6 +33,7 @@ ACCOUNT_OPTIONS = {
     "SeaBank — Liquid Cash": "Liquid Cash",
     "Bibit — Investment": "Investment",
     "Piutang — Keluarga": "Receivable",
+    "Emas Fisik (Antam)": "Commodity",
 }
 
 

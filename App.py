@@ -39,7 +39,7 @@ supabase = init_connection()
 if "username" not in st.session_state:
     st.session_state.username = None
 
-# Tampilan Halaman Login / Register
+# Tampilan Halaman Login / Register / Demo
 if not st.session_state.username:
     st.markdown("""<div style="text-align:center; margin-top:5vh;">
         <h1 style="font-size:3rem; color:#0f172a;">Finance<span style="color:#3b82f6;">.Hub</span></h1>
@@ -49,7 +49,7 @@ if not st.session_state.username:
     col_l, col_m, col_r = st.columns([1,2,1])
     with col_m:
         with st.container(border=True):
-            tab_login, tab_reg = st.tabs(["🔒 Login", "📝 Daftar Baru"])
+            tab_login, tab_reg, tab_demo = st.tabs(["🔒 Login", "📝 Daftar Baru", "👀 Coba Demo"])
             
             with tab_login:
                 log_usr = st.text_input("Username", key="log_u").strip().lower()
@@ -81,6 +81,17 @@ if not st.session_state.username:
                             st.success("Akun berhasil dibuat! Silakan Login.")
                     else:
                         st.error("Isi semua kolom.")
+                        
+            with tab_demo:
+                st.markdown("<div style='text-align:center; padding: 10px 0;'>", unsafe_allow_html=True)
+                st.markdown("### Penasaran dengan isinya?")
+                st.caption("Jelajahi fitur lengkap Finance.Hub menggunakan data simulasi tanpa perlu membuat akun.")
+                st.write("")
+                if st.button("Masuk ke Halaman Demo", type="primary", use_container_width=True):
+                    # Otomatis bypass login ke username khusus demo
+                    st.session_state.username = "demo_finance"
+                    st.rerun()
+                st.markdown("</div>", unsafe_allow_html=True)
     st.stop()
 
 USERNAME = st.session_state.username

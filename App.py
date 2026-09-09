@@ -239,33 +239,33 @@ if page == "📊 Overview":
         else:
             st.info("Aset kosong.")
     
-    # ==========================================
-    # FITUR REKONSILIASI (CASHFLOW VS ASET)
+# ==========================================
+    # FITUR PERTUMBUHAN ASET (GROWTH & LOSS)
     # ==========================================
     st.markdown("---")
-    st.markdown("### ⚖️ Rekonsiliasi Kekayaan")
-    st.caption("Mendeteksi uang bocor dengan membandingkan total catatan arus kas vs saldo fisik aset saat ini.")
+    st.markdown("### 📈 Performa & Pertumbuhan Kekayaan")
+    st.caption("Melacak seberapa besar nilai aset Anda berkembang (Capital Gain) atau menyusut (Capital Loss) dari modal awal.")
     
     tot_income = transactions[transactions["type"] == "Income"]["amount"].sum() if not transactions.empty else 0
     tot_expense = transactions[transactions["type"] == "Expense"]["amount"].sum() if not transactions.empty else 0
-    net_cashflow = tot_income - tot_expense
+    net_cashflow = tot_income - tot_expense  # Ini adalah 'Modal Bersih' yang disuntikkan ke aset
     
-    selisih = total_assets - net_cashflow
+    selisih = total_assets - net_cashflow    # Ini adalah 'Keuntungan/Kerugian' murni
     
     r1, r2, r3 = st.columns(3)
-    r1.metric("Net Cashflow (Dari Catatan)", rupiah(net_cashflow))
-    r2.metric("Total Aset (Fisik Aktual)", rupiah(total_assets))
+    r1.metric("Modal Bersih (Net Cashflow)", rupiah(net_cashflow))
+    r2.metric("Nilai Aset Terkini (Fisik)", rupiah(total_assets))
     
-    # Kustomisasi warna selisih
-    delta_stat = "Aman" if selisih == 0 else ("Lebih (Lupa catat income)" if selisih > 0 else "Bocor (Lupa catat expense)")
-    r3.metric("Selisih (Unrecorded)", rupiah(selisih), delta=delta_stat, delta_color="off" if selisih == 0 else ("normal" if selisih > 0 else "inverse"))
+    # Kustomisasi warna pertumbuhan
+    delta_stat = "Stagnan" if selisih == 0 else ("Pertumbuhan (Gain/Bunga)" if selisih > 0 else "Penurunan (Loss/Susut)")
+    r3.metric("Growth / Capital Gain", rupiah(selisih), delta=delta_stat, delta_color="off" if selisih == 0 else ("normal" if selisih > 0 else "inverse"))
     
     if selisih > 0:
-        st.info("💡 **Saldo fisik Anda lebih besar dari catatan.** Kemungkinan ada pemasukan atau bunga bank yang belum tercatat di Cashflow.")
+        st.success("🚀 **Aset Anda Bertumbuh!** Selisih positif ini menandakan adanya keuntungan investasi (capital gain), bagi hasil, bunga bank, atau apresiasi nilai aset.")
     elif selisih < 0:
-        st.warning("⚠️ **Saldo fisik Anda lebih kecil.** Ada pengeluaran (atau biaya admin) yang bocor dan belum Anda catat di Cashflow!")
+        st.warning("📉 **Aset Menyusut atau Bocor!** Nilai fisik lebih rendah dari modal. Ini biasanya karena harga investasi turun (capital loss), depresiasi, biaya admin, atau pengeluaran tak tercatat.")
     else:
-        st.success("✅ **Sempurna!** Seluruh catatan Cashflow Anda 100% presisi dan sinkron dengan saldo aktual Aset.")
+        st.info("⚖️ **Nilai Aset Stagnan.** Saldo fisik saat ini persis sama dengan perputaran uang masuk-keluar Anda.")
 
 # =========================================================
 # PAGE 2: CASHFLOW 

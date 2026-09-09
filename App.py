@@ -33,64 +33,59 @@ ACCOUNT_OPTIONS = {
 }
 
 # =========================================================
-# CREAM / PASTEL THEME CSS
+# PREMIUM LIGHT THEME CSS (CLEAN WHITE)
 # =========================================================
 st.markdown(
     """
     <style>
-        /* Global Background & Font (Creamy / Warm Tone) */
-        .stApp { background-color: #FDFBF7; font-family: 'Inter', 'Helvetica Neue', sans-serif; color: #4A4238; }
+        /* Global Background & Font */
+        .stApp { background-color: #f8fafc; font-family: 'Inter', 'Helvetica Neue', sans-serif; }
         .main .block-container { max-width: 1250px; padding-top: 1.5rem; padding-bottom: 3rem; }
         
-        /* Sidebar Styling (Soft Warm Sand) */
-        section[data-testid="stSidebar"] { background-color: #F5EFE6; border-right: 1px solid #EAE3D2; }
-        .stRadio p { font-weight: 600; color: #5C544E; }
+        /* Sidebar Styling */
+        section[data-testid="stSidebar"] { background-color: #ffffff; border-right: 1px solid #e2e8f0; }
+        .stRadio p { font-weight: 600; color: #334155; }
         
-        /* Custom Metric Cards */
+        /* Custom Metric Cards (Fintech Style) */
         div[data-testid="stMetric"] {
-            background: #FFFFFF;
-            border: 1px solid #EAE3D2;
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
             padding: 20px 15px !important;
             border-radius: 12px;
-            box-shadow: 0 4px 10px rgba(186, 178, 165, 0.1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         div[data-testid="stMetric"]:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 15px rgba(186, 178, 165, 0.2);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
         }
         div[data-testid="stMetricLabel"] {
-            color: #8C847A; font-size: 0.85rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap !important;
+            color: #64748b; font-size: 0.85rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap !important;
         }
         div[data-testid="stMetricValue"] {
-            color: #4A4238; font-weight: 800; font-size: 1.6rem !important; margin-top: 5px; white-space: nowrap !important;
+            color: #0f172a; font-weight: 800; font-size: 1.6rem !important; margin-top: 5px; white-space: nowrap !important;
         }
         
         /* Form & Container Borders */
         div[data-testid="stVerticalBlockBorderWrapper"] {
-            border-radius: 12px; border: 1px solid #EAE3D2; background: #FFFFFF; box-shadow: 0 2px 5px rgba(186, 178, 165, 0.05);
+            border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
         }
         
-        /* Buttons (Soft Taupe) */
-        .stButton > button { border-radius: 8px; font-weight: 600; border: 1px solid #D5CDBC; color: #5C544E; transition: all 0.2s; }
-        .stButton > button[kind="primary"] { background-color: #A39B8E; color: white; border: none; }
-        .stButton > button[kind="primary"]:hover { background-color: #8E8578; box-shadow: 0 4px 6px rgba(163, 155, 142, 0.3); }
+        /* Buttons */
+        .stButton > button { border-radius: 8px; font-weight: 600; border: 1px solid #cbd5e1; transition: all 0.2s; }
+        .stButton > button[kind="primary"] { background-color: #0f172a; color: white; border: none; }
+        .stButton > button[kind="primary"]:hover { background-color: #1e293b; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
         
         /* Tabs */
         .stTabs [data-baseweb="tab-list"] { gap: 15px; }
         .stTabs [data-baseweb="tab"] {
-            height: 50px; font-weight: 600; color: #8C847A; border-radius: 6px 6px 0 0; padding: 0 20px;
+            height: 50px; font-weight: 600; color: #64748b; border-radius: 6px 6px 0 0; padding: 0 20px;
         }
-        .stTabs [aria-selected="true"] { color: #4A4238 !important; border-bottom: 3px solid #A39B8E !important; background: rgba(163,155,142,0.08); }
+        .stTabs [aria-selected="true"] { color: #0f172a !important; border-bottom: 3px solid #0f172a !important; background: rgba(15,23,42,0.03); }
         
-        /* Headers & Texts */
-        h1, h2, h3, h4, h5, h6 { color: #4A4238; letter-spacing: -0.01em; font-weight: 800; }
-        .muted-text { color: #8C847A; font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; }
-        
-        /* Inputs & Selectbox */
-        .stTextInput input, .stNumberInput input, .stSelectbox div[data-baseweb="select"] > div, .stDateInput input {
-            border-color: #EAE3D2 !important; background-color: #FFFFFF !important; color: #4A4238 !important;
-        }
+        /* Headers */
+        h1, h2, h3 { color: #0f172a; letter-spacing: -0.02em; font-weight: 800; }
+        .muted-text { color: #64748b; font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; }
     </style>
     """,
     unsafe_allow_html=True,
@@ -143,7 +138,7 @@ def latest_asset_balances(assets):
 def render_page_header(title, subtitle):
     st.markdown(f"""
         <div style="margin-bottom: 20px;">
-            <h1 style="margin: 0; padding: 0; font-size: 2.2rem; color: #4A4238;">{title}</h1>
+            <h1 style="margin: 0; padding: 0; font-size: 2.2rem;">{title}</h1>
             <div class="muted-text">{subtitle}</div>
         </div>
     """, unsafe_allow_html=True)
@@ -163,8 +158,8 @@ goals = load_goals()
 with st.sidebar:
     st.markdown("""
         <div style="padding: 10px 0 20px 0;">
-            <h2 style="margin:0; font-size: 1.6rem; color:#4A4238;">Finance<span style="color:#A39B8E;">.Hub</span></h2>
-            <div style="color:#8C847A; font-size:0.85rem; font-weight:500;">Wealth Management System</div>
+            <h2 style="margin:0; font-size: 1.6rem; color:#0f172a;">Finance<span style="color:#3b82f6;">.Hub</span></h2>
+            <div style="color:#64748b; font-size:0.85rem; font-weight:500;">Wealth Management System</div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -186,7 +181,7 @@ with st.sidebar:
 if page == "📊 Overview":
     render_page_header("Executive Summary", "Posisi kekayaan dan ringkasan arus kas Anda saat ini.")
 
-    # Hitung Aset dengan deteksi kata cerdas (Anti-Gagal)
+    # Hitung Aset (Dengan deteksi keyword pintar)
     latest_assets = latest_asset_balances(assets)
     total_assets = latest_assets["balance"].sum() if not latest_assets.empty else 0
     liquid_assets, investment_assets, commodity_assets, receivable_assets = 0, 0, 0, 0
@@ -197,7 +192,7 @@ if page == "📊 Overview":
             bal = row["balance"]
             acc_lower = acc.lower()
             
-            # Deteksi otomatis berdasarkan kata kunci di nama akun
+            # Deteksi pintar
             if "piutang" in acc_lower: 
                 receivable_assets += bal
             elif "emas" in acc_lower or "commodity" in acc_lower: 
@@ -238,14 +233,14 @@ if page == "📊 Overview":
             pivot["Saving"] = pivot["Income"] - pivot["Expense"]
             chart_data = pivot.reset_index().melt(id_vars="month", value_vars=["Income", "Expense", "Saving"], var_name="Type", value_name="Amount")
             
-            # Warna Pastel Lembut
-            pastel_colors = {"Income":"#A8D8B9", "Expense":"#F19C99", "Saving":"#A9CCE3"}
+            # Pastel Colors for Cashflow (Soft Mint, Soft Pink, Soft Blue)
+            pastel_colors = {"Income":"#88d8b0", "Expense":"#ffb6b9", "Saving":"#8ecae6"}
             
             fig = px.bar(chart_data, x="month", y="Amount", color="Type", barmode="group", color_discrete_map=pastel_colors)
             fig.update_layout(height=350, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", legend_title="")
-            fig.update_yaxes(showgrid=True, gridcolor="#EAE3D2")
+            fig.update_yaxes(showgrid=True, gridcolor="#e2e8f0")
             
-            # Matatkan Toolbar Plotly
+            # Sembunyikan toolbar
             st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         else:
             st.info("Belum ada data historis.")
@@ -256,13 +251,13 @@ if page == "📊 Overview":
         allocation = allocation[allocation["Amount"] > 0]
         
         if not allocation.empty:
-            # Palet warna pastel/cream untuk pie chart
-            pie_colors = ["#A9CCE3", "#A8D8B9", "#F9E79F", "#D7BDE2"]
+            # Pastel Colors for Pie Chart
+            pie_colors = ["#8ecae6", "#88d8b0", "#ffcc5c", "#d2b5e5"]
             
             fig = px.pie(allocation, names="Type", values="Amount", hole=0.6, color_discrete_sequence=pie_colors)
             fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), showlegend=True, paper_bgcolor="rgba(0,0,0,0)")
             
-            # Matatkan Toolbar Plotly
+            # Sembunyikan toolbar
             st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         else:
             st.info("Aset kosong.")
@@ -349,9 +344,9 @@ elif page == "🏦 Assets":
             disp = []
             for _, r in latest.iterrows():
                 acc = r["account"]
-                # Cek kategori pintar agar konsisten
+                # Kategorisasi pintar
                 if "piutang" in acc.lower(): cat = "Receivable"
-                elif "emas" in acc.lower(): cat = "Commodity"
+                elif "emas" in acc.lower() or "commodity" in acc.lower(): cat = "Commodity"
                 elif "invest" in acc.lower() or "bibit" in acc.lower(): cat = "Investment"
                 else: cat = ACCOUNT_OPTIONS.get(acc, "Liquid Cash")
                 
@@ -383,8 +378,6 @@ elif page == "🏦 Assets":
                 c1, c2, c3 = st.columns(3)
                 with c1: a_date = st.date_input("Tanggal", value=date.today())
                 
-                # Biarkan user mengetik custom jika piutang baru/emas dll
-                # Tapi berikan opsi dari yang udah ada
                 akun_lama = assets["account"].unique().tolist() if not assets.empty else []
                 gabungan_akun = list(set(list(ACCOUNT_OPTIONS.keys()) + akun_lama))
                 
@@ -431,10 +424,10 @@ elif page == "🎯 Goals":
                 
                 with cols[i % 3]:
                     with st.container(border=True):
-                        st.markdown(f"<div style='font-size:1.1rem; font-weight:700; color:#4A4238;'>{g['goal']}</div>", unsafe_allow_html=True)
-                        st.markdown(f"<div style='font-size:1.8rem; font-weight:800; margin:10px 0; color:#A39B8E;'>{prog*100:.1f}%</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='font-size:1.1rem; font-weight:700; color:#0f172a;'>{g['goal']}</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='font-size:1.8rem; font-weight:800; margin:10px 0; color:#3b82f6;'>{prog*100:.1f}%</div>", unsafe_allow_html=True)
                         st.progress(prog)
-                        st.markdown(f"<div style='font-size:0.85rem; color:#8C847A; margin-top:5px;'>{fcur} / {ftgt}</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='font-size:0.85rem; color:#64748b; margin-top:5px;'>{fcur} / {ftgt}</div>", unsafe_allow_html=True)
         else:
             st.info("Belum ada target.")
             

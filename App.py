@@ -53,9 +53,26 @@ st.markdown(
         /* Typography */
         h1, h2, h3 { letter-spacing: -0.02em; }
         /* Metric cards */
-        div[data-testid="stMetric"] { background: #ffffff; border: 1px solid #e8eaed; padding: 20px 22px; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.025); }
-        div[data-testid="stMetricLabel"] { color: #6b7280; font-size: 0.85rem; }
-        div[data-testid="stMetricValue"] { color: #111827; font-weight: 700; }
+        div[data-testid="stMetric"] {
+            background: #ffffff;
+            border: 1px solid #e8eaed;
+            padding: 15px 12px !important; /* Kurangi padding bawaan agar ruang lebih lega */
+            border-radius: 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.025);
+        }
+
+        div[data-testid="stMetricLabel"] {
+            color: #6b7280;
+            font-size: 0.85rem !important;
+            white-space: nowrap !important; /* Mencegah judul turun ke baris baru */
+        }
+
+        div[data-testid="stMetricValue"] {
+            color: #111827;
+            font-weight: 700;
+            font-size: 1.3rem !important; /* Perkecil font angka dari default Streamlit */
+            white-space: nowrap !important; 
+        }
         /* Containers */
         div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
         /* Buttons */

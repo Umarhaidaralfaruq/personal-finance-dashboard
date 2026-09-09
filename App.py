@@ -213,16 +213,27 @@ if page == "Overview":
 
     liquid_assets = 0
     investment_assets = 0
+    commodity_assets = 0
+    receivable_assets = 0
 
     if not latest_assets.empty:
         for _, row in latest_assets.iterrows():
             account = row["account"]
             balance = row["balance"]
-            if ACCOUNT_OPTIONS.get(account) == "Investment":
+            asset_type = ACCOUNT_OPTIONS.get(account, "Liquid Cash") # Default ke Liquid Cash
+
+            if asset_type == "Investment":
                 investment_assets += balance
+            elif asset_type == "Commodity":
+                commodity_assets += balance
+            elif asset_type == "Receivable":
+                receivable_assets += balance
             else:
                 liquid_assets += balance
 
+    # -----------------------------------------------------
+    # Current / latest month
+    # (Biarkan bagian transaksi bulanan ini tetap sama seperti kode lo yang ada)
     # -----------------------------------------------------
     # Current / latest month
     # -----------------------------------------------------
@@ -313,18 +324,22 @@ if page == "Overview":
         st.write("")
         st.subheader("Asset Allocation")
 
-        allocation = pd.DataFrame({
-            "Type": ["Liquid Cash", "Investment"],
-            "Amount": [liquid_assets, investment_assets]
-        })
+        # Masukkan semua kategori aset ke dalam Pie Chart
+        allocation_data = {
+            "Type": ["Liquid Cash", "Investment", "Commodity", "Receivable (Piutang)"],
+            "Amount": [liquid_assets, investment_assets, commodity_assets, receivable_assets]
+        }
+        
+        allocation = pd.DataFrame(allocation_data)
+        # Filter hanya aset yang nilainya lebih dari 0 agar chartnya bersih
+        allocation = allocation[allocation["Amount"] > 0]
 
-        if allocation["Amount"].sum() > 0:
+        if not allocation.empty:
             fig = px.pie(allocation, names="Type", values="Amount", hole=0.55)
             fig.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), showlegend=True)
             st.plotly_chart(fig, use_container_width=True)
         else:
             st.info("Belum ada asset snapshot.")
-
     # -----------------------------------------------------
     # RECONCILIATION: ASSET GROWTH VS SAVING 
     # -----------------------------------------------------

@@ -3,26 +3,13 @@ import pandas as pd
 import plotly.express as px
 from datetime import date
 from supabase import create_client, Client
+import bcrypt
 
 # =========================================================
-# CONFIG & SETUP
+# CONFIG & CSS
 # =========================================================
-
 st.set_page_config(page_title="Finance.Hub", page_icon="💰", layout="wide", initial_sidebar_state="expanded")
 
-ACCOUNT_OPTIONS = {
-    "BRI — Liquid Cash": "Liquid Cash",
-    "BNI — Liquid Cash": "Liquid Cash",
-    "SeaBank — Liquid Cash": "Liquid Cash",
-    "SeaBank — Deposito": "Deposito",
-    "Bibit — Investment": "Investment",
-    "Emas Fisik (Antam)": "Commodity",
-    "Piutang — Teman": "Receivable",
-}
-
-# =========================================================
-# CSS (CLEAN WHITE PASTEL)
-# =========================================================
 st.markdown(
     """
     <style>
@@ -32,20 +19,17 @@ st.markdown(
         div[data-testid="stMetric"] { background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; padding: 20px 15px !important; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
         div[data-testid="stMetricLabel"] { color: #64748b; font-size: 0.85rem !important; font-weight: 700; text-transform: uppercase; white-space: nowrap !important; }
         div[data-testid="stMetricValue"] { color: #0f172a; font-weight: 800; font-size: 1.6rem !important; margin-top: 5px; white-space: nowrap !important; }
-        div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; }
         .stButton > button { border-radius: 8px; font-weight: 600; border: 1px solid #cbd5e1; }
         .stButton > button[kind="primary"] { background-color: #0f172a; color: white; border: none; }
         h1, h2, h3 { color: #0f172a; font-weight: 800; }
         .muted-text { color: #64748b; font-size: 0.95rem; margin-bottom: 20px; }
     </style>
-    """,
-    unsafe_allow_html=True,
+    """, unsafe_allow_html=True
 )
 
 # =========================================================
-# SUPABASE CONNECTION & LOGIN
+# DATABASE & AUTHENTICATION
 # =========================================================
-
 @st.cache_resource
 def init_connection() -> Client:
     return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
@@ -55,74 +39,101 @@ supabase = init_connection()
 if "username" not in st.session_state:
     st.session_state.username = None
 
+# Tampilan Halaman Login / Register
 if not st.session_state.username:
-    st.markdown("""<div style="text-align:center; margin-top:10vh;">
+    st.markdown("""<div style="text-align:center; margin-top:5vh;">
         <h1 style="font-size:3rem; color:#0f172a;">Finance<span style="color:#3b82f6;">.Hub</span></h1>
         <p class="muted-text">Wealth Management System</p>
     </div>""", unsafe_allow_html=True)
     
-    with st.container(border=True):
-        col1, col2, col3 = st.columns([1,2,1])
-        with col2:
-            st.markdown("### 👋 Selamat Datang")
-            user_input = st.text_input("Username (Buat nama unik jika belum punya akun)", placeholder="contoh: budi123")
-            if st.button("Masuk / Daftar", type="primary", use_container_width=True):
-                if user_input.strip():
-                    st.session_state.username = user_input.strip().lower()
-                    st.rerun()
-                else:
-                    st.error("Username tidak boleh kosong.")
+    col_l, col_m, col_r = st.columns([1,2,1])
+    with col_m:
+        with st.container(border=True):
+            tab_login, tab_reg = st.tabs(["🔒 Login", "📝 Daftar Baru"])
+            
+            with tab_login:
+                log_usr = st.text_input("Username", key="log_u").strip().lower()
+                log_pwd = st.text_input("Password", type="password", key="log_p")
+                if st.button("Masuk", type="primary", use_container_width=True):
+                    if log_usr and log_pwd:
+                        res = supabase.table("users").select("password").eq("username", log_usr).execute()
+                        if res.data:
+                            stored_hash = res.data[0]["password"].encode('utf-8')
+                            if bcrypt.checkpw(log_pwd.encode('utf-8'), stored_hash):
+                                st.session_state.username = log_usr
+                                st.rerun()
+                            else:
+                                st.error("Password salah!")
+                        else:
+                            st.error("Username tidak ditemukan.")
+            
+            with tab_reg:
+                reg_usr = st.text_input("Username Baru", key="reg_u").strip().lower()
+                reg_pwd = st.text_input("Password Baru", type="password", key="reg_p")
+                if st.button("Buat Akun", type="primary", use_container_width=True):
+                    if reg_usr and reg_pwd:
+                        check = supabase.table("users").select("username").eq("username", reg_usr).execute()
+                        if check.data:
+                            st.error("Username sudah terpakai, pilih yang lain.")
+                        else:
+                            hashed = bcrypt.hashpw(reg_pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                            supabase.table("users").insert({"username": reg_usr, "password": hashed}).execute()
+                            st.success("Akun berhasil dibuat! Silakan Login.")
+                    else:
+                        st.error("Isi semua kolom.")
     st.stop()
 
 USERNAME = st.session_state.username
 
 # =========================================================
-# HELPERS & DATA LOADERS
+# DATA LOADERS & HELPERS
 # =========================================================
-
 def rupiah(value):
     if pd.isna(value) or value is None: return "Rp 0"
     return f"Rp {float(value):,.0f}".replace(",", ".")
 
-def load_transactions():
-    try:
-        res = supabase.table("transactions").select("*").eq("username", USERNAME).execute()
-        df = pd.DataFrame(res.data)
-        if df.empty: return pd.DataFrame(columns=["id", "date", "type", "note", "amount", "account"])
-        df["date"] = pd.to_datetime(df["date"])
-        return df
-    except Exception as e:
-        # Ini akan memaksa error aslinya tampil di layar aplikasi!
-        st.error(f"Pesan Error Asli dari Supabase: {str(e)}")
-        st.stop()
-
-def load_assets():
-    res = supabase.table("assets").select("*").eq("username", USERNAME).execute()
+def fetch_table(table_name, date_col=None):
+    res = supabase.table(table_name).select("*").eq("username", USERNAME).execute()
     df = pd.DataFrame(res.data)
-    if df.empty: return pd.DataFrame(columns=["id", "date", "account", "balance"])
-    df["date"] = pd.to_datetime(df["date"])
+    if date_col and not df.empty: df[date_col] = pd.to_datetime(df[date_col])
     return df
 
-def load_goals():
-    res = supabase.table("goals").select("*").eq("username", USERNAME).execute()
-    df = pd.DataFrame(res.data)
-    if df.empty: return pd.DataFrame(columns=["id", "goal", "target", "current", "unit"])
-    return df
+transactions = fetch_table("transactions", "date")
+assets = fetch_table("assets", "date")
+goals = fetch_table("goals")
+accounts_data = fetch_table("accounts")
+
+# Kamus Akun Dinamis
+USER_ACCOUNTS = dict(zip(accounts_data["account_name"], accounts_data["account_type"])) if not accounts_data.empty else {}
+ACCOUNT_CATEGORIES = ["Liquid Cash", "Investment", "Commodity", "Receivable", "Debt (Utang)"]
+
+# =========================================================
+# FASE ONBOARDING (Jika belum punya akun aset)
+# =========================================================
+if not USER_ACCOUNTS:
+    st.markdown("""<div style="text-align:center; margin-top:5vh;">
+        <h2 style="color:#0f172a;">Langkah Pertama: Setup Akun Aset</h2>
+        <p class="muted-text">Anda belum memiliki dompet atau rekening. Tambahkan minimal satu akun untuk mulai menggunakan dashboard.</p>
+    </div>""", unsafe_allow_html=True)
+    
+    c1, c2, c3 = st.columns([1,2,1])
+    with c2:
+        with st.container(border=True):
+            with st.form("onboarding_form"):
+                new_acc_name = st.text_input("Nama Akun (Misal: BCA, Bibit, Dompet)")
+                new_acc_type = st.selectbox("Jenis Aset", ACCOUNT_CATEGORIES)
+                if st.form_submit_button("Simpan & Mulai", type="primary", use_container_width=True):
+                    if new_acc_name:
+                        supabase.table("accounts").insert({"username": USERNAME, "account_name": new_acc_name.strip(), "account_type": new_acc_type}).execute()
+                        st.rerun()
+                    else:
+                        st.error("Nama akun wajib diisi.")
+    st.stop()
 
 def latest_asset_balances(assets_df):
     if assets_df.empty: return pd.DataFrame(columns=["account", "balance"])
     latest_dates = assets_df.groupby("account")["date"].max().reset_index()
     return latest_dates.merge(assets_df, on=["account", "date"], how="left")[["account", "balance"]]
-
-def render_page_header(title, subtitle):
-    st.markdown(f"<div><h1 style='margin:0; padding:0; font-size:2.2rem;'>{title}</h1><div class='muted-text'>{subtitle}</div></div>", unsafe_allow_html=True)
-
-# =========================================================
-# LOAD DATA
-# =========================================================
-transactions = load_transactions()
-assets = load_assets()
-goals = load_goals()
 
 # =========================================================
 # SIDEBAR
@@ -144,20 +155,22 @@ with st.sidebar:
 # PAGE 1: OVERVIEW
 # =========================================================
 if page == "📊 Overview":
-    render_page_header("Executive Summary", "Posisi kekayaan dan ringkasan arus kas Anda saat ini.")
+    st.markdown("<div><h1 style='margin:0; font-size:2.2rem;'>Executive Summary</h1><div class='muted-text'>Posisi kekayaan dan arus kas Anda.</div></div>", unsafe_allow_html=True)
 
     latest_assets = latest_asset_balances(assets)
     total_assets = latest_assets["balance"].sum() if not latest_assets.empty else 0
-    liquid_assets, investment_assets, commodity_assets, receivable_assets = 0, 0, 0, 0
+    liquid, invest, commodity, receivable = 0, 0, 0, 0
 
     if not latest_assets.empty:
         for _, row in latest_assets.iterrows():
-            acc = str(row["account"]).lower()
+            acc_name = row["account"]
             bal = float(row["balance"])
-            if "piutang" in acc: receivable_assets += bal
-            elif "emas" in acc or "commodity" in acc: commodity_assets += bal
-            elif "invest" in acc or "bibit" in acc: investment_assets += bal
-            else: liquid_assets += bal
+            ctype = USER_ACCOUNTS.get(acc_name, "Liquid Cash")
+            
+            if ctype == "Investment": invest += bal
+            elif ctype == "Commodity": commodity += bal
+            elif ctype == "Receivable": receivable += bal
+            elif ctype == "Liquid Cash": liquid += bal
 
     latest_month = pd.Period(date.today().strftime('%Y-%m'), freq='M')
     monthly_income, monthly_expense, monthly_saving = 0, 0, 0
@@ -170,8 +183,8 @@ if page == "📊 Overview":
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Total Net Worth", rupiah(total_assets))
-    c2.metric("Liquid Cash", rupiah(liquid_assets))
-    c3.metric("Invest & Commodity", rupiah(investment_assets + commodity_assets))
+    c2.metric("Liquid Cash", rupiah(liquid))
+    c3.metric("Invest & Commodity", rupiah(invest + commodity))
     c4.metric(f"Saving ({latest_month.strftime('%b %y')})", rupiah(monthly_saving))
     st.write("")
 
@@ -195,7 +208,7 @@ if page == "📊 Overview":
 
     with col_chart2:
         st.markdown("**Distribusi Aset**")
-        allocation = pd.DataFrame({"Type": ["Liquid Cash", "Investment", "Commodity", "Receivable"], "Amount": [liquid_assets, investment_assets, commodity_assets, receivable_assets]})
+        allocation = pd.DataFrame({"Type": ["Liquid Cash", "Investment", "Commodity", "Receivable"], "Amount": [liquid, invest, commodity, receivable]})
         allocation = allocation[allocation["Amount"] > 0]
         
         if not allocation.empty:
@@ -209,28 +222,26 @@ if page == "📊 Overview":
 # PAGE 2: CASHFLOW 
 # =========================================================
 elif page == "💸 Cashflow":
-    render_page_header("Cashflow Management", "Catat pemasukan dan pengeluaran harian Anda.")
+    st.markdown("<div><h1 style='margin:0; font-size:2.2rem;'>Cashflow Management</h1><div class='muted-text'>Catat pemasukan dan pengeluaran.</div></div>", unsafe_allow_html=True)
     tab1, tab2 = st.tabs(["📝 Catat Transaksi", "📋 Laporan & Histori"])
     
     with tab1:
         with st.container(border=True):
-            st.markdown("<h3 style='margin-bottom:15px; font-size:1.2rem;'>Input Mutasi Baru</h3>", unsafe_allow_html=True)
+            st.markdown("### Input Mutasi Baru")
             with st.form("transaction_form"):
                 col1, col2 = st.columns(2)
                 with col1:
                     t_date = st.date_input("Tanggal", value=date.today())
                     t_type = st.selectbox("Jenis", ["Income", "Expense"])
                 with col2:
-                    acc = st.selectbox("Akun", list(ACCOUNT_OPTIONS.keys()))
+                    acc = st.selectbox("Akun", list(USER_ACCOUNTS.keys()))
                     amt = st.number_input("Nominal (Rp)", min_value=0, step=100000, format="%d")
                 
                 note = st.selectbox("Kategori", ["Gaji", "Tunjangan", "Uang Makan", "Bulanan", "Biaya Admin Bank", "Lainnya"])
                 if st.form_submit_button("Simpan Transaksi", type="primary", use_container_width=True):
                     if amt > 0:
-                        data = {"username": USERNAME, "date": str(t_date), "type": t_type, "note": note, "amount": amt, "account": acc}
-                        supabase.table("transactions").insert(data).execute()
+                        supabase.table("transactions").insert({"username": USERNAME, "date": str(t_date), "type": t_type, "note": note, "amount": amt, "account": acc}).execute()
                         st.success("Tersimpan!"); st.rerun()
-                    else: st.error("Nominal tidak valid.")
                         
     with tab2:
         if not transactions.empty:
@@ -238,7 +249,7 @@ elif page == "💸 Cashflow":
             h_disp = hist.copy()
             h_disp["date"] = h_disp["date"].dt.strftime("%d %b %Y")
             h_disp["amount"] = h_disp["amount"].map(rupiah)
-            st.dataframe(h_disp[["date", "type", "account", "note", "amount"]].rename(columns=lambda x: x.title()), use_container_width=True, hide_index=True)
+            st.dataframe(h_disp[["date", "type", "account", "note", "amount"]], use_container_width=True, hide_index=True)
             
             with st.expander("Hapus Transaksi"):
                 hist["lbl"] = hist["date"].dt.strftime("%Y-%m-%d") + " | " + hist["type"] + " | " + hist["amount"].map(rupiah)
@@ -247,60 +258,58 @@ elif page == "💸 Cashflow":
                 if st.button("Hapus", type="primary"):
                     supabase.table("transactions").delete().eq("id", sel_id).execute()
                     st.rerun()
-        else:
-            st.info("Belum ada transaksi.")
 
 # =========================================================
 # PAGE 3: ASSETS
 # =========================================================
 elif page == "🏦 Assets":
-    render_page_header("Asset Snapshot", "Perbarui saldo akhir rekening, e-wallet, investasi, atau piutang.")
-    tab1, tab2 = st.tabs(["💼 Posisi Terkini", "🔄 Update Saldo"])
+    st.markdown("<div><h1 style='margin:0; font-size:2.2rem;'>Asset Snapshot & Settings</h1><div class='muted-text'>Perbarui saldo dan kelola sumber aset.</div></div>", unsafe_allow_html=True)
+    tab1, tab2, tab3 = st.tabs(["💼 Posisi Terkini", "🔄 Update Saldo", "⚙️ Kelola Daftar Akun"])
     
     with tab1:
         latest = latest_asset_balances(assets)
         if not latest.empty:
-            disp = []
-            for _, r in latest.iterrows():
-                ac_low = str(r["account"]).lower()
-                cat = "Receivable" if "piutang" in ac_low else "Commodity" if "emas" in ac_low else "Investment" if "invest" in ac_low else ACCOUNT_OPTIONS.get(r["account"], "Liquid Cash")
-                disp.append({"Akun": r["account"], "Kategori": cat, "Saldo": rupiah(r["balance"])})
+            disp = [{"Akun": r["account"], "Kategori": USER_ACCOUNTS.get(r["account"], "Lainnya"), "Saldo": rupiah(r["balance"])} for _, r in latest.iterrows()]
             st.dataframe(pd.DataFrame(disp), use_container_width=True, hide_index=True)
             
             st.markdown("---")
             h_disp = assets.sort_values("date", ascending=False).copy()
             h_disp["date"] = h_disp["date"].dt.strftime("%d %b %Y")
             h_disp["balance"] = h_disp["balance"].map(rupiah)
-            st.dataframe(h_disp[["date", "account", "balance"]].rename(columns=lambda x: x.title()), use_container_width=True, hide_index=True)
-            
-            with st.expander("Hapus Riwayat Aset"):
-                assets["lbl"] = assets["date"].dt.strftime("%Y-%m-%d") + " | " + assets["account"] + " | " + assets["balance"].map(rupiah)
-                opts = dict(zip(assets["id"], assets["lbl"]))
-                sel_id = st.selectbox("Pilih data:", options=list(opts.keys()), format_func=lambda x: opts[x])
-                if st.button("Hapus", type="primary"):
-                    supabase.table("assets").delete().eq("id", sel_id).execute()
-                    st.rerun()
+            st.dataframe(h_disp[["date", "account", "balance"]], use_container_width=True, hide_index=True)
         else:
-            st.info("Belum ada data aset.")
+            st.info("Belum ada rekam jejak saldo.")
             
     with tab2:
         with st.container(border=True):
             with st.form("asset_form"):
                 c1, c2, c3 = st.columns(3)
                 with c1: a_date = st.date_input("Tanggal", value=date.today())
-                gabungan = list(set(list(ACCOUNT_OPTIONS.keys()) + (assets["account"].unique().tolist() if not assets.empty else [])))
-                with c2: a_acc = st.selectbox("Akun / Instrumen", gabungan)
+                with c2: a_acc = st.selectbox("Akun", list(USER_ACCOUNTS.keys()))
                 with c3: a_bal = st.number_input("Saldo Akhir", min_value=0, step=100000)
                 
                 if st.form_submit_button("Simpan Snapshot", type="primary", use_container_width=True):
                     supabase.table("assets").insert({"username": USERNAME, "date": str(a_date), "account": a_acc, "balance": a_bal}).execute()
                     st.success("Tersimpan!"); st.rerun()
+                    
+    with tab3:
+        st.markdown("### Daftar Akun Aset Anda")
+        st.dataframe(accounts_data[["account_name", "account_type"]].rename(columns={"account_name":"Nama Akun", "account_type":"Kategori"}), hide_index=True, use_container_width=True)
+        
+        with st.expander("+ Tambah Akun Baru"):
+            with st.form("add_acc_form"):
+                n_name = st.text_input("Nama Akun Baru")
+                n_type = st.selectbox("Kategori Aset", ACCOUNT_CATEGORIES)
+                if st.form_submit_button("Simpan Akun", type="primary"):
+                    if n_name:
+                        supabase.table("accounts").insert({"username": USERNAME, "account_name": n_name.strip(), "account_type": n_type}).execute()
+                        st.rerun()
 
 # =========================================================
 # PAGE 4: GOALS
 # =========================================================
 elif page == "🎯 Goals":
-    render_page_header("Financial Goals", "Alokasikan kekayaan Anda ke berbagai tujuan masa depan.")
+    st.markdown("<div><h1 style='margin:0; font-size:2.2rem;'>Financial Goals</h1><div class='muted-text'>Alokasikan kekayaan Anda.</div></div>", unsafe_allow_html=True)
     
     latest_a = latest_asset_balances(assets)
     tot_rp = latest_a["balance"].sum() if not latest_a.empty else 0
@@ -312,10 +321,9 @@ elif page == "🎯 Goals":
     c1.metric("Kekayaan Tersedia", rupiah(tot_rp))
     c2.metric("Teralokasi ke Target", rupiah(tot_alloc))
     c3.metric("Belum Dialokasikan", rupiah(unalloc), delta="Over-allocated!" if unalloc < 0 else "Aman", delta_color="inverse" if unalloc < 0 else "normal")
-    if unalloc < 0: st.error("⚠️ Alokasi melebihi uang fisik!")
-    st.write("---")
     
-    tab1, tab2 = st.tabs(["🚀 Progres Berjalan", "⚙️ Kelola Target"])
+    st.write("---")
+    tab1, tab2 = st.tabs(["🚀 Progres", "⚙️ Kelola Target"])
     
     with tab1:
         if not latest_g.empty:
@@ -327,8 +335,7 @@ elif page == "🎯 Goals":
                 
                 with cols[i % 3]:
                     with st.container(border=True):
-                        st.markdown(f"<div style='font-size:1.1rem; font-weight:700; color:#0f172a;'>{g['goal']}</div>", unsafe_allow_html=True)
-                        st.markdown(f"<div style='font-size:1.8rem; font-weight:800; margin:10px 0; color:#3b82f6;'>{prog*100:.1f}%</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='font-size:1.1rem; font-weight:700;'>{g['goal']}</div><div style='font-size:1.8rem; font-weight:800; color:#3b82f6;'>{prog*100:.1f}%</div>", unsafe_allow_html=True)
                         st.progress(prog)
                         st.markdown(f"<div style='font-size:0.85rem; color:#64748b;'>{fcur} / {ftgt}</div>", unsafe_allow_html=True)
         else:
@@ -336,36 +343,24 @@ elif page == "🎯 Goals":
             
     with tab2:
         if not latest_g.empty:
-            t_upd, t_new = st.tabs(["Update Saldo Target", "Buat Target Baru"])
-            with t_upd:
-                with st.form("upd_g"):
-                    c1, c2 = st.columns(2)
-                    with c1: sel_g = st.selectbox("Pilih Target", latest_g["goal"].tolist())
-                    with c2: add_a = st.number_input("Nominal (Minus utk tarik)", step=1.0)
-                    if st.form_submit_button("Update", type="primary", use_container_width=True):
-                        if add_a != 0:
-                            old = latest_g[latest_g["goal"] == sel_g].iloc[0]
-                            supabase.table("goals").insert({"username": USERNAME, "goal": sel_g, "target": float(old["target"]), "current": float(old["current"])+add_a, "unit": old["unit"]}).execute()
-                            st.rerun()
-            with t_new:
-                with st.form("new_g"):
-                    c1, c2, c3, c4 = st.columns([3,1,2,2])
-                    with c1: g_nm = st.text_input("Nama Target")
-                    with c2: g_un = st.selectbox("Satuan", ["Rp", "Gram"])
-                    with c3: g_tg = st.number_input("Target Angka", min_value=0.0, step=1.0)
-                    with c4: g_cr = st.number_input("Terkumpul", min_value=0.0, step=1.0)
-                    if st.form_submit_button("Simpan", type="primary", use_container_width=True):
-                        if g_nm and g_tg > 0:
-                            supabase.table("goals").insert({"username": USERNAME, "goal": g_nm, "target": g_tg, "current": g_cr, "unit": g_un}).execute()
-                            st.rerun()
-        else:
-            with st.form("init_g"):
+            with st.form("upd_g"):
+                c1, c2 = st.columns(2)
+                with c1: sel_g = st.selectbox("Pilih Target", latest_g["goal"].tolist())
+                with c2: add_a = st.number_input("Nominal Tambahan (Bisa Minus)", step=1.0)
+                if st.form_submit_button("Update Progres", type="primary"):
+                    if add_a != 0:
+                        old = latest_g[latest_g["goal"] == sel_g].iloc[0]
+                        supabase.table("goals").insert({"username": USERNAME, "goal": sel_g, "target": float(old["target"]), "current": float(old["current"])+add_a, "unit": old["unit"]}).execute()
+                        st.rerun()
+        
+        with st.expander("+ Buat Target Baru"):
+            with st.form("new_g"):
                 c1, c2, c3, c4 = st.columns([3,1,2,2])
                 with c1: g_nm = st.text_input("Nama Target")
                 with c2: g_un = st.selectbox("Satuan", ["Rp", "Gram"])
                 with c3: g_tg = st.number_input("Target Angka", min_value=0.0, step=1.0)
                 with c4: g_cr = st.number_input("Terkumpul", min_value=0.0, step=1.0)
-                if st.form_submit_button("Buat Target Pertama", type="primary", use_container_width=True):
+                if st.form_submit_button("Simpan", type="primary"):
                     if g_nm and g_tg > 0:
                         supabase.table("goals").insert({"username": USERNAME, "goal": g_nm, "target": g_tg, "current": g_cr, "unit": g_un}).execute()
                         st.rerun()

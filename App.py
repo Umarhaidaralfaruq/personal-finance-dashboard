@@ -107,8 +107,23 @@ accounts_data = fetch_table("accounts")
 USER_ACCOUNTS = dict(zip(accounts_data["account_name"], accounts_data["account_type"])) if not accounts_data.empty else {}
 ACCOUNT_CATEGORIES = ["Liquid Cash", "Investment", "Commodity", "Receivable", "Debt (Utang)"]
 
+# Perbaikan Logika: Filter Aset Menggunakan Drop Duplicates berdasarkan Waktu Pembuatan
+def latest_asset_balances(assets_df):
+    if assets_df.empty: return pd.DataFrame(columns=["account", "balance"])
+    
+    # Konversi created_at jadi datetime agar bisa disortir dengan presisi detik
+    if "created_at" in assets_df.columns:
+        assets_df["created_at"] = pd.to_datetime(assets_df["created_at"])
+        sorted_df = assets_df.sort_values(by=["date", "created_at"])
+    else:
+        sorted_df = assets_df.sort_values(by=["date"])
+        
+    # Membuang duplikat nama akun, hanya menyisakan data yang paling terakhir (last)
+    latest = sorted_df.drop_duplicates(subset=["account"], keep="last")
+    return latest[["account", "balance"]]
+
 # =========================================================
-# FASE ONBOARDING (Jika belum punya akun aset)
+# FASE ONBOARDING
 # =========================================================
 if not USER_ACCOUNTS:
     st.markdown("""<div style="text-align:center; margin-top:5vh;">
@@ -129,11 +144,6 @@ if not USER_ACCOUNTS:
                     else:
                         st.error("Nama akun wajib diisi.")
     st.stop()
-
-def latest_asset_balances(assets_df):
-    if assets_df.empty: return pd.DataFrame(columns=["account", "balance"])
-    latest_dates = assets_df.groupby("account")["date"].max().reset_index()
-    return latest_dates.merge(assets_df, on=["account", "date"], how="left")[["account", "balance"]]
 
 # =========================================================
 # SIDEBAR
@@ -251,13 +261,15 @@ elif page == "💸 Cashflow":
             h_disp["amount"] = h_disp["amount"].map(rupiah)
             st.dataframe(h_disp[["date", "type", "account", "note", "amount"]], use_container_width=True, hide_index=True)
             
-            with st.expander("Hapus Transaksi"):
+            with st.expander("🗑️ Hapus Transaksi"):
                 hist["lbl"] = hist["date"].dt.strftime("%Y-%m-%d") + " | " + hist["type"] + " | " + hist["amount"].map(rupiah)
                 opts = dict(zip(hist["id"], hist["lbl"]))
                 sel_id = st.selectbox("Pilih data:", options=list(opts.keys()), format_func=lambda x: opts[x])
                 if st.button("Hapus", type="primary"):
                     supabase.table("transactions").delete().eq("id", sel_id).execute()
                     st.rerun()
+        else:
+            st.info("Belum ada transaksi.")
 
 # =========================================================
 # PAGE 3: ASSETS
@@ -277,6 +289,14 @@ elif page == "🏦 Assets":
             h_disp["date"] = h_disp["date"].dt.strftime("%d %b %Y")
             h_disp["balance"] = h_disp["balance"].map(rupiah)
             st.dataframe(h_disp[["date", "account", "balance"]], use_container_width=True, hide_index=True)
+            
+            with st.expander("🗑️ Hapus Riwayat Aset"):
+                assets["lbl"] = assets["date"].dt.strftime("%Y-%m-%d") + " | " + assets["account"] + " | " + assets["balance"].map(rupiah)
+                opts = dict(zip(assets["id"], assets["lbl"]))
+                sel_id = st.selectbox("Pilih data snapshot yang akan dihapus:", options=list(opts.keys()), format_func=lambda x: opts[x])
+                if st.button("Hapus Aset", type="primary"):
+                    supabase.table("assets").delete().eq("id", sel_id).execute()
+                    st.rerun()
         else:
             st.info("Belum ada rekam jejak saldo.")
             
@@ -352,6 +372,12 @@ elif page == "🎯 Goals":
                         old = latest_g[latest_g["goal"] == sel_g].iloc[0]
                         supabase.table("goals").insert({"username": USERNAME, "goal": sel_g, "target": float(old["target"]), "current": float(old["current"])+add_a, "unit": old["unit"]}).execute()
                         st.rerun()
+            
+            with st.expander("🗑️ Hapus Target"):
+                sel_del_g = st.selectbox("Pilih Target untuk Dihapus:", latest_g["goal"].tolist())
+                if st.button("Hapus Keseluruhan Target", type="primary"):
+                    supabase.table("goals").delete().eq("username", USERNAME).eq("goal", sel_del_g).execute()
+                    st.rerun()
         
         with st.expander("+ Buat Target Baru"):
             with st.form("new_g"):

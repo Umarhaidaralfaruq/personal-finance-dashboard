@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import date
 
 # =========================================================
-# CONFIG
+# CONFIG & SETUP
 # =========================================================
 
 st.set_page_config(
@@ -22,88 +22,85 @@ TRANSACTION_FILE = DATA_DIR / "transactions.csv"
 ASSET_FILE = DATA_DIR / "assets.csv"
 GOAL_FILE = DATA_DIR / "goals.csv"
 
-
-# =========================================================
-# CONSTANTS
-# =========================================================
-
 ACCOUNT_OPTIONS = {
     "BRI — Liquid Cash": "Liquid Cash",
     "BNI — Liquid Cash": "Liquid Cash",
     "SeaBank — Liquid Cash": "Liquid Cash",
+    "SeaBank — Deposito": "Deposito",
     "Bibit — Investment": "Investment",
-    "Piutang — Keluarga": "Receivable",
     "Emas Fisik (Antam)": "Commodity",
+    "Piutang — Teman": "Receivable",
 }
 
-
 # =========================================================
-# CUSTOM CSS
+# PREMIUM LIGHT THEME CSS (MARLIN STYLE)
 # =========================================================
-
 st.markdown(
     """
     <style>
-        /* Global */
-        .stApp { background: #f7f8fa; }
-        .main .block-container { max-width: 1400px; padding-top: 2rem; padding-bottom: 3rem; }
-        /* Sidebar */
-        section[data-testid="stSidebar"] { background: #ffffff; border-right: 1px solid #e8eaed; }
-        section[data-testid="stSidebar"] .block-container { padding-top: 2rem; }
-        /* Typography */
-        h1, h2, h3 { letter-spacing: -0.02em; }
-        /* Metric cards */
+        /* Global Background & Font */
+        .stApp { background-color: #f8fafc; font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+        .main .block-container { max-width: 1250px; padding-top: 1.5rem; padding-bottom: 3rem; }
+        
+        /* Sidebar Styling */
+        section[data-testid="stSidebar"] { background-color: #ffffff; border-right: 1px solid #e2e8f0; }
+        .stRadio p { font-weight: 600; color: #334155; }
+        
+        /* Custom Metric Cards (Fintech Style) */
         div[data-testid="stMetric"] {
-            background: #ffffff;
-            border: 1px solid #e8eaed;
-            padding: 15px 12px !important; /* Kurangi padding bawaan agar ruang lebih lega */
-            border-radius: 16px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.025);
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            border: 1px solid #e2e8f0;
+            padding: 20px 15px !important;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-
+        div[data-testid="stMetric"]:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+        }
         div[data-testid="stMetricLabel"] {
-            color: #6b7280;
-            font-size: 0.85rem !important;
-            white-space: nowrap !important; /* Mencegah judul turun ke baris baru */
+            color: #64748b; font-size: 0.85rem !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap !important;
         }
-
         div[data-testid="stMetricValue"] {
-            color: #111827;
-            font-weight: 700;
-            font-size: 1.3rem !important; /* Perkecil font angka dari default Streamlit */
-            white-space: nowrap !important; 
+            color: #0f172a; font-weight: 800; font-size: 1.6rem !important; margin-top: 5px; white-space: nowrap !important;
         }
-        /* Containers */
-        div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
+        
+        /* Form & Container Borders */
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius: 12px; border: 1px solid #e2e8f0; background: #ffffff; box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        }
+        
         /* Buttons */
-        .stButton > button { border-radius: 10px; border: 1px solid #d9dde3; font-weight: 600; }
-        /* Inputs */
-        .stTextInput input, .stNumberInput input, .stSelectbox div[data-baseweb="select"] > div, .stDateInput input { border-radius: 10px; }
+        .stButton > button { border-radius: 8px; font-weight: 600; border: 1px solid #cbd5e1; transition: all 0.2s; }
+        .stButton > button[kind="primary"] { background-color: #0f172a; color: white; border: none; }
+        .stButton > button[kind="primary"]:hover { background-color: #1e293b; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        
         /* Tabs */
-        button[data-baseweb="tab"] { font-weight: 600; }
-        /* Hide unnecessary Streamlit spacing */
-        .element-container { margin-bottom: 0.25rem; }
-        /* Small label */
-        .muted { color: #6b7280; font-size: 0.9rem; }
-        .section-title { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.8rem; }
+        .stTabs [data-baseweb="tab-list"] { gap: 15px; }
+        .stTabs [data-baseweb="tab"] {
+            height: 50px; font-weight: 600; color: #64748b; border-radius: 6px 6px 0 0; padding: 0 20px;
+        }
+        .stTabs [aria-selected="true"] { color: #0f172a !important; border-bottom: 3px solid #0f172a !important; background: rgba(15,23,42,0.03); }
+        
+        /* Headers */
+        h1, h2, h3 { color: #0f172a; letter-spacing: -0.02em; font-weight: 800; }
+        .muted-text { color: #64748b; font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-
 # =========================================================
-# HELPERS
+# HELPERS & DATA LOADERS
 # =========================================================
 
 def rupiah(value):
-    if pd.isna(value) or value is None:
-        return "Rp 0"
+    if pd.isna(value) or value is None: return "Rp 0"
     return f"Rp {float(value):,.0f}".replace(",", ".")
 
 def load_transactions():
-    if not TRANSACTION_FILE.exists():
-        return pd.DataFrame(columns=["date", "type", "note", "amount", "account"])
+    if not TRANSACTION_FILE.exists(): return pd.DataFrame(columns=["date", "type", "note", "amount", "account"])
     df = pd.read_csv(TRANSACTION_FILE)
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0)
@@ -111,33 +108,22 @@ def load_transactions():
     return df.dropna(subset=["date"])
 
 def load_assets():
-    if not ASSET_FILE.exists():
-        return pd.DataFrame(columns=["date", "account", "balance"])
+    if not ASSET_FILE.exists(): return pd.DataFrame(columns=["date", "account", "balance"])
     df = pd.read_csv(ASSET_FILE)
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
     df["balance"] = pd.to_numeric(df["balance"], errors="coerce").fillna(0)
     return df.dropna(subset=["date"])
 
 def load_goals():
-    if not GOAL_FILE.exists():
+    if not GOAL_FILE.exists(): return pd.DataFrame(columns=["goal", "target", "current", "unit"])
+    try: df = pd.read_csv(GOAL_FILE)
+    except pd.errors.ParserError:
+        GOAL_FILE.unlink()
         return pd.DataFrame(columns=["goal", "target", "current", "unit"])
     
-    try:
-        # Mencoba membaca file CSV
-        df = pd.read_csv(GOAL_FILE)
-    except pd.errors.ParserError:
-        # Jika file korup/kolom berantakan, hapus file rusak tersebut
-        GOAL_FILE.unlink()
-        st.warning("Data goals.csv sebelumnya korup dan telah di-reset otomatis.")
-        return pd.DataFrame(columns=["goal", "target", "current", "unit"])
-
     df["target"] = pd.to_numeric(df["target"], errors="coerce").fillna(0)
     df["current"] = pd.to_numeric(df["current"], errors="coerce").fillna(0)
-    
-    # Fitur kompatibilitas untuk CSV lama
-    if "unit" not in df.columns:
-        df["unit"] = "Rp"
-        
+    if "unit" not in df.columns: df["unit"] = "Rp"
     return df
 
 def append_csv(df, path):
@@ -145,12 +131,17 @@ def append_csv(df, path):
     df.to_csv(path, mode="a", header=header, index=False)
 
 def latest_asset_balances(assets):
-    if assets.empty:
-        return pd.DataFrame(columns=["account", "balance"])
+    if assets.empty: return pd.DataFrame(columns=["account", "balance"])
     latest_dates = assets.groupby("account")["date"].max().reset_index()
-    latest = latest_dates.merge(assets, on=["account", "date"], how="left")
-    return latest[["account", "balance"]]
+    return latest_dates.merge(assets, on=["account", "date"], how="left")[["account", "balance"]]
 
+def render_page_header(title, subtitle):
+    st.markdown(f"""
+        <div style="margin-bottom: 20px;">
+            <h1 style="margin: 0; padding: 0; font-size: 2.2rem;">{title}</h1>
+            <div class="muted-text">{subtitle}</div>
+        </div>
+    """, unsafe_allow_html=True)
 
 # =========================================================
 # LOAD DATA
@@ -160,615 +151,290 @@ transactions = load_transactions()
 assets = load_assets()
 goals = load_goals()
 
-
 # =========================================================
-# SIDEBAR
+# SIDEBAR NAVIGATION
 # =========================================================
 
 with st.sidebar:
-    st.markdown(
-        """
-        <div style="font-size: 1.45rem; font-weight: 800; margin-bottom: 0.2rem;">
-            Personal Finance
+    st.markdown("""
+        <div style="padding: 10px 0 20px 0;">
+            <h2 style="margin:0; font-size: 1.6rem; color:#0f172a;">Finance<span style="color:#3b82f6;">.Hub</span></h2>
+            <div style="color:#64748b; font-size:0.85rem; font-weight:500;">Wealth Management System</div>
         </div>
-        <div style="color:#6b7280; font-size:0.88rem; margin-bottom:1.5rem;">
-            Your financial overview
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    """, unsafe_allow_html=True)
 
-    page = st.radio(
-        "Navigation",
-        ["Overview", "Monthly Report", "Assets", "Goals"],
-        label_visibility="collapsed"
-    )
-
-    st.markdown("---")
-    st.caption("Data is stored locally in CSV files.")
-    st.write("")
-    st.write("")
-    with st.expander("⚠️ Danger Zone"):
-        if st.button("Reset All Data", type="primary", use_container_width=True):
+    page = st.radio("MENU UTAMA", ["📊 Overview", "💸 Cashflow", "🏦 Assets", "🎯 Goals"], label_visibility="collapsed")
+    
+    st.markdown("<br><br>", unsafe_allow_html=True)
+    with st.expander("⚙️ System Control"):
+        st.caption("Data tersimpan lokal (CSV).")
+        if st.button("Reset Database", type="primary", use_container_width=True):
             for file in [TRANSACTION_FILE, ASSET_FILE, GOAL_FILE]:
-                if file.exists():
-                    file.unlink()
+                if file.exists(): file.unlink()
             st.cache_data.clear() 
             st.rerun()
 
 # =========================================================
-# OVERVIEW
+# PAGE 1: OVERVIEW
 # =========================================================
 
-if page == "Overview":
-    st.title("Overview")
-    st.markdown('<div class="muted">Your financial position at a glance.</div>', unsafe_allow_html=True)
-    st.write("")
+if page == "📊 Overview":
+    render_page_header("Executive Summary", "Posisi kekayaan dan ringkasan arus kas Anda saat ini.")
 
-    # -----------------------------------------------------
-    # Current asset value
-    # -----------------------------------------------------
+    # Hitung Aset
     latest_assets = latest_asset_balances(assets)
     total_assets = latest_assets["balance"].sum() if not latest_assets.empty else 0
-
-    liquid_assets = 0
-    investment_assets = 0
-    commodity_assets = 0
-    receivable_assets = 0
+    liquid_assets, investment_assets, commodity_assets, receivable_assets = 0, 0, 0, 0
 
     if not latest_assets.empty:
         for _, row in latest_assets.iterrows():
-            account = row["account"]
-            balance = row["balance"]
-            asset_type = ACCOUNT_OPTIONS.get(account, "Liquid Cash") # Default ke Liquid Cash
+            acc, bal = row["account"], row["balance"]
+            atype = ACCOUNT_OPTIONS.get(acc, "Liquid Cash")
+            if atype == "Investment": investment_assets += bal
+            elif atype == "Commodity": commodity_assets += bal
+            elif atype == "Receivable": receivable_assets += bal
+            else: liquid_assets += bal
 
-            if asset_type == "Investment":
-                investment_assets += balance
-            elif asset_type == "Commodity":
-                commodity_assets += balance
-            elif asset_type == "Receivable":
-                receivable_assets += balance
-            else:
-                liquid_assets += balance
-
-    # -----------------------------------------------------
-    # Current / latest month
-    # (Biarkan bagian transaksi bulanan ini tetap sama seperti kode lo yang ada)
-    # -----------------------------------------------------
-    # Current / latest month
-    # -----------------------------------------------------
+    # Hitung Cashflow
+    latest_month = pd.Period(date.today().strftime('%Y-%m'), freq='M')
+    monthly_income, monthly_expense, monthly_saving = 0, 0, 0
     if not transactions.empty:
         latest_month = transactions["date"].dt.to_period("M").max()
-        month_data = transactions[transactions["date"].dt.to_period("M") == latest_month]
-
-        monthly_income = month_data.loc[month_data["type"] == "Income", "amount"].sum()
-        monthly_expense = month_data.loc[month_data["type"] == "Expense", "amount"].sum()
+        md = transactions[transactions["date"].dt.to_period("M") == latest_month]
+        monthly_income = md.loc[md["type"] == "Income", "amount"].sum()
+        monthly_expense = md.loc[md["type"] == "Expense", "amount"].sum()
         monthly_saving = monthly_income - monthly_expense
-        month_label = latest_month.strftime("%B %Y")
-    else:
-        latest_month = pd.Period(date.today().strftime('%Y-%m'), freq='M')
-        monthly_income = 0
-        monthly_expense = 0
-        monthly_saving = 0
-        month_label = "-"
 
-    # -----------------------------------------------------
-    # KPI
-    # -----------------------------------------------------
+    # KPI Row
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Total Assets", rupiah(total_assets))
+    c1.metric("Total Net Worth", rupiah(total_assets))
     c2.metric("Liquid Cash", rupiah(liquid_assets))
-    c3.metric("Investment", rupiah(investment_assets))
-    c4.metric(f"Saving — {month_label}", rupiah(monthly_saving))
-
+    c3.metric("Invest & Commodity", rupiah(investment_assets + commodity_assets))
+    c4.metric(f"Saving ({latest_month.strftime('%b %y')})", rupiah(monthly_saving))
     st.write("")
 
-    # -----------------------------------------------------
-    # Monthly performance
-    # -----------------------------------------------------
-    left, right = st.columns([1.6, 1], gap="large")
-
-    with left:
-        st.subheader("Monthly Cashflow")
+    # Chart Row
+    col_chart1, col_chart2 = st.columns([1.8, 1])
+    
+    with col_chart1:
+        st.markdown("**Trend Arus Kas Bulanan**")
         if not transactions.empty:
-            monthly = (
-                transactions.assign(month=transactions["date"].dt.to_period("M").astype(str))
-                .groupby(["month", "type"], as_index=False)["amount"]
-                .sum()
-            )
-
+            monthly = transactions.assign(month=transactions["date"].dt.to_period("M").astype(str)).groupby(["month", "type"], as_index=False)["amount"].sum()
             pivot = monthly.pivot(index="month", columns="type", values="amount").fillna(0)
-            
-            for col in ["Income", "Expense"]:
-                if col not in pivot.columns:
-                    pivot[col] = 0
-
+            for c in ["Income", "Expense"]:
+                if c not in pivot.columns: pivot[c] = 0
             pivot["Saving"] = pivot["Income"] - pivot["Expense"]
-
-            chart_data = pivot.reset_index().melt(
-                id_vars="month",
-                value_vars=["Income", "Expense", "Saving"],
-                var_name="Type",
-                value_name="Amount"
-            )
-
-            fig = px.bar(chart_data, x="month", y="Amount", color="Type", barmode="group")
-
-            fig.update_layout(
-                height=390,
-                margin=dict(l=0, r=0, t=20, b=0),
-                legend_title="",
-                xaxis_title="",
-                yaxis_title="",
-                plot_bgcolor="white",
-                paper_bgcolor="white",
-            )
-
+            chart_data = pivot.reset_index().melt(id_vars="month", value_vars=["Income", "Expense", "Saving"], var_name="Type", value_name="Amount")
+            
+            fig = px.bar(chart_data, x="month", y="Amount", color="Type", barmode="group", color_discrete_map={"Income":"#10b981", "Expense":"#ef4444", "Saving":"#3b82f6"})
+            fig.update_layout(height=350, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", legend_title="")
+            fig.update_yaxes(showgrid=True, gridcolor="#e2e8f0")
             st.plotly_chart(fig, use_container_width=True)
         else:
-            st.info("Belum ada laporan bulanan.")
+            st.info("Belum ada data historis.")
 
-    # -----------------------------------------------------
-    # Savings rate
-    # -----------------------------------------------------
-    with right:
-        st.subheader("Savings Rate")
-        if monthly_income > 0:
-            rate = (monthly_saving / monthly_income * 100)
-        else:
-            rate = 0
-
-        st.metric("Current Month", f"{rate:.1f}%")
-        st.progress(min(max(rate / 100, 0), 1))
-        st.caption(f"{rupiah(monthly_saving)} saved from {rupiah(monthly_income)} income.")
-        st.write("")
-        st.subheader("Asset Allocation")
-
-        # Masukkan semua kategori aset ke dalam Pie Chart
-        allocation_data = {
-            "Type": ["Liquid Cash", "Investment", "Commodity", "Receivable (Piutang)"],
-            "Amount": [liquid_assets, investment_assets, commodity_assets, receivable_assets]
-        }
-        
-        allocation = pd.DataFrame(allocation_data)
-        # Filter hanya aset yang nilainya lebih dari 0 agar chartnya bersih
+    with col_chart2:
+        st.markdown("**Distribusi Aset**")
+        allocation = pd.DataFrame({"Type": ["Liquid Cash", "Investment", "Commodity", "Receivable"], "Amount": [liquid_assets, investment_assets, commodity_assets, receivable_assets]})
         allocation = allocation[allocation["Amount"] > 0]
-
+        
         if not allocation.empty:
-            fig = px.pie(allocation, names="Type", values="Amount", hole=0.55)
-            fig.update_layout(height=300, margin=dict(l=0, r=0, t=10, b=0), showlegend=True)
+            fig = px.pie(allocation, names="Type", values="Amount", hole=0.6, color_discrete_sequence=["#3b82f6", "#10b981", "#f59e0b", "#8b5cf6"])
+            fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), showlegend=True, paper_bgcolor="rgba(0,0,0,0)")
             st.plotly_chart(fig, use_container_width=True)
         else:
-            st.info("Belum ada asset snapshot.")
-    # -----------------------------------------------------
-    # RECONCILIATION: ASSET GROWTH VS SAVING 
-    # -----------------------------------------------------
-    st.write("---")
-    st.subheader("Asset Growth vs Saving")
-    
+            st.info("Aset kosong.")
+
+    # Rekonsiliasi
+    st.markdown("---")
+    st.markdown("**Audit Rekonsiliasi Aset**")
+    actual_growth = 0
     if not assets.empty and len(assets["date"].dt.to_period("M").unique()) > 1:
-        asset_monthly = (
-            assets.sort_values("date")
-            .groupby([assets["date"].dt.to_period("M"), "account"])
-            .last()["balance"]
-            .groupby(level=0).sum()
-        )
-        
-        if latest_month in asset_monthly.index and (latest_month - 1) in asset_monthly.index:
-            actual_growth = asset_monthly[latest_month] - asset_monthly[latest_month - 1]
-        else:
-            actual_growth = 0
-    else:
-        actual_growth = 0
-
-    untracked_leak = actual_growth - monthly_saving
-
-    g1, g2, g3 = st.columns(3)
-    g1.metric("Expected Saving (Transactions)", rupiah(monthly_saving))
-    g2.metric("Actual Asset Growth (Snapshots)", rupiah(actual_growth))
-    g3.metric(
-        "Unrecorded Difference", 
-        rupiah(untracked_leak),
-        delta="Leak/Loss" if untracked_leak < 0 else "Extra Gain",
-        delta_color="normal"
-    )
-
-
-# =========================================================
-# MONTHLY REPORT
-# =========================================================
-
-elif page == "Monthly Report":
-    st.title("Monthly Report")
-    st.markdown('<div class="muted">Catat pemasukan dan pengeluaran. Tabungan dihitung otomatis.</div>', unsafe_allow_html=True)
-    st.write("")
-
-    with st.container(border=True):
-        st.subheader("Add Record")
-
-        with st.form("transaction_form"):
-            col1, col2 = st.columns(2)
-
-            with col1:
-                transaction_date = st.date_input("Date", value=date.today())
-                transaction_type = st.selectbox("Type", ["Income", "Expense"])
-
-            with col2:
-                account = st.selectbox("Account", list(ACCOUNT_OPTIONS.keys()))
-                amount = st.number_input("Amount", min_value=0, step=100000, format="%d")
-
-            note = st.selectbox(
-                "Note / Kategori",
-                ["Gaji", "Tunjangan", "Uang Makan", "Bulanan", "Lainnya"]
-            )
-
-            submit = st.form_submit_button("Save Record", use_container_width=True)
-
-            if submit:
-                if amount <= 0:
-                    st.error("Amount harus lebih dari 0.")
-                else:
-                    new_record = pd.DataFrame([{
-                        "date": transaction_date, 
-                        "type": transaction_type, 
-                        "note": note, 
-                        "amount": amount, 
-                        "account": account
-                    }])
-                    append_csv(new_record, TRANSACTION_FILE)
-                    st.success("Record berhasil disimpan.")
-                    st.rerun()
-
-    st.write("")
-    st.subheader("Monthly Summary")
-
-    if not transactions.empty:
-        monthly = (
-            transactions.assign(month=transactions["date"].dt.to_period("M").astype(str))
-            .groupby(["month", "type"], as_index=False)["amount"].sum()
-        )
-        pivot = monthly.pivot(index="month", columns="type", values="amount").fillna(0)
-        
-        for col in ["Income", "Expense"]:
-            if col not in pivot.columns: pivot[col] = 0
-            
-        pivot["Saving"] = pivot["Income"] - pivot["Expense"]
-        pivot["Saving Rate"] = 0.0
-        
-        mask = pivot["Income"] > 0
-        pivot.loc[mask, "Saving Rate"] = (pivot.loc[mask, "Saving"] / pivot.loc[mask, "Income"] * 100)
-
-        summary = pivot.reset_index()[["month", "Income", "Expense", "Saving", "Saving Rate"]]
-        summary["Income"] = summary["Income"].map(rupiah)
-        summary["Expense"] = summary["Expense"].map(rupiah)
-        summary["Saving"] = summary["Saving"].map(rupiah)
-        summary["Saving Rate"] = summary["Saving Rate"].map(lambda x: f"{x:.1f}%")
-        
-        st.dataframe(
-            summary.rename(columns={"month": "Month"}).sort_values("Month", ascending=False),
-            use_container_width=True, hide_index=True
-        )
-
-        st.write("")
-        st.subheader("Record History")
-
-        history = transactions.sort_values("date", ascending=False).copy()
-        history_display = history.copy()
-        history_display["date"] = history_display["date"].dt.strftime("%d %b %Y")
-        history_display["amount"] = history_display["amount"].map(rupiah)
-        
-        st.dataframe(
-            history_display[["date", "type", "note", "amount", "account"]].rename(columns=lambda x: x.title()),
-            use_container_width=True, hide_index=True,
-        )
-
-        st.write("")
-        with st.expander("🗑️ Delete a Record"):
-            history["delete_label"] = (
-                history["date"].dt.strftime("%Y-%m-%d") + " | " + 
-                history["type"] + " | " + 
-                history["amount"].map(rupiah) + " | " + 
-                history["note"].astype(str)
-            )
-            
-            options = history["delete_label"].to_dict()
-            selected_idx = st.selectbox(
-                "Select transaction to delete", 
-                options=list(options.keys()), 
-                format_func=lambda x: options[x]
-            )
-            
-            if st.button("Delete Selected Record", type="primary"):
-                raw_df = pd.read_csv(TRANSACTION_FILE)
-                raw_df = raw_df.drop(selected_idx)
-                raw_df.to_csv(TRANSACTION_FILE, index=False)
-                st.success("Record deleted successfully.")
-                st.rerun()
-    else:
-        st.info("Belum ada data.")
-
-
-# =========================================================
-# ASSETS
-# =========================================================
-
-elif page == "Assets":
-    st.title("Assets")
-    st.markdown('<div class="muted">Pendataan posisi aset aktual per akun.</div>', unsafe_allow_html=True)
-    st.write("")
-
-    with st.container(border=True):
-        st.subheader("Update Asset Balance")
-
-        with st.form("asset_form"):
-            col1, col2, col3 = st.columns(3)
-
-            with col1:
-                asset_date = st.date_input("Snapshot Date", value=date.today(), key="asset_date")
-            with col2:
-                asset_account = st.selectbox("Account", list(ACCOUNT_OPTIONS.keys()), key="asset_account")
-            with col3:
-                asset_balance = st.number_input("Current Balance", min_value=0, step=100000, format="%d", key="asset_balance")
-
-            save_asset = st.form_submit_button("Save Asset Snapshot", use_container_width=True)
-
-            if save_asset:
-                asset_record = pd.DataFrame([{
-                    "date": asset_date,
-                    "account": asset_account,
-                    "balance": asset_balance,
-                }])
-
-                append_csv(asset_record, ASSET_FILE)
-                st.success("Asset berhasil diperbarui.")
-                st.rerun()
-
-    st.write("")
-    st.subheader("Current Position")
-
-    latest = latest_asset_balances(assets)
-
-    if not latest.empty:
-        display = []
-        for _, row in latest.iterrows():
-            account = row["account"]
-            display.append({
-                "Account": account,
-                "Type": ACCOUNT_OPTIONS.get(account, "-"),
-                "Balance": rupiah(row["balance"])
-            })
-
-        st.dataframe(pd.DataFrame(display), use_container_width=True, hide_index=True)
-        total = latest["balance"].sum()
-        st.metric("Total Assets", rupiah(total))
-
-        st.write("---")
-        st.subheader("Asset History")
-        
-        history = assets.sort_values("date", ascending=False).copy()
-        history_display = history.copy()
-        history_display["date"] = history_display["date"].dt.strftime("%d %b %Y")
-        history_display["balance"] = history_display["balance"].map(rupiah)
-        
-        st.dataframe(history_display, use_container_width=True, hide_index=True)
-
-        with st.expander("🗑️ Delete Asset Record"):
-            history["delete_label"] = (
-                history["date"].dt.strftime("%Y-%m-%d") + " | " + 
-                history["account"] + " | " + 
-                history["balance"].map(rupiah)
-            )
-            
-            options = history["delete_label"].to_dict()
-            selected_idx = st.selectbox(
-                "Pilih data aset yang ingin dihapus", 
-                options=list(options.keys()), 
-                format_func=lambda x: options[x]
-            )
-            
-            if st.button("Delete Selected Asset", type="primary"):
-                raw_df = pd.read_csv(ASSET_FILE)
-                raw_df = raw_df.drop(selected_idx)
-                raw_df.to_csv(ASSET_FILE, index=False)
-                st.success("Asset record berhasil dihapus.")
-                st.rerun()
-    else:
-        st.info("Belum ada asset snapshot.")
-
-
-# =========================================================
-# GOALS
-# =========================================================
-
-elif page == "Goals":
-    st.title("Financial Goals")
-    st.markdown('<div class="muted">Track the things you are saving for.</div>', unsafe_allow_html=True)
-    st.write("")
-
-    # -----------------------------------------------------
-    # Allocation Check (Hanya Hitung Rupiah)
-    # -----------------------------------------------------
-    latest_assets = latest_asset_balances(assets)
-    total_assets = latest_assets["balance"].sum() if not latest_assets.empty else 0
+        asset_m = assets.sort_values("date").groupby([assets["date"].dt.to_period("M"), "account"]).last()["balance"].groupby(level=0).sum()
+        if latest_month in asset_m.index and (latest_month - 1) in asset_m.index:
+            actual_growth = asset_m[latest_month] - asset_m[latest_month - 1]
     
-    if not goals.empty:
-        latest_goals = goals.drop_duplicates(subset=["goal"], keep="last")
-        # PENTING: Hanya Rupiah yang dihitung agar Gram emas tidak ikut tercampur
-        total_allocated = latest_goals[latest_goals["unit"] == "Rp"]["current"].sum()
-    else:
-        latest_goals = pd.DataFrame()
-        total_allocated = 0
-        
-    unallocated = total_assets - total_allocated
+    untracked_leak = actual_growth - monthly_saving
+    g1, g2, g3 = st.columns(3)
+    g1.metric("Expected Saving (Dari Cashflow)", rupiah(monthly_saving))
+    g2.metric("Actual Asset Growth (Dari Saldo)", rupiah(actual_growth))
+    g3.metric("Unrecorded Difference", rupiah(untracked_leak), delta="Kebocoran Dana" if untracked_leak < 0 else "Extra Gain (Bunga/Emas)", delta_color="normal")
 
-    st.subheader("Asset Allocation Check (Tunai)")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Total Real Assets", rupiah(total_assets))
-    c2.metric("Total Tagged to Goals", rupiah(total_allocated))
-    c3.metric(
-        "Unallocated Balance", 
-        rupiah(unallocated),
-        delta="Over-allocated!" if unallocated < 0 else "Safe to allocate",
-        delta_color="inverse" if unallocated < 0 else "normal"
-    )
 
-    if unallocated < 0:
-        st.error("⚠️ Peringatan: Total alokasi target tunai lo melebihi uang fisik yang ada di rekening!")
-        
-    st.write("---")
+# =========================================================
+# PAGE 2: CASHFLOW (Monthly Report)
+# =========================================================
 
-    # -----------------------------------------------------
-    # Form: Tabs untuk Update vs Buat Baru
-    # -----------------------------------------------------
-    st.subheader("Kelola Target Finansial")
-
-    if not latest_goals.empty:
-        tab1, tab2 = st.tabs(["📈 Update Progress", "➕ Buat Target Baru"])
-        
-        with tab1:
-            with st.form("update_goal_form"):
+elif page == "💸 Cashflow":
+    render_page_header("Cashflow Management", "Catat pemasukan dan pengeluaran harian Anda.")
+    
+    tab1, tab2 = st.tabs(["📝 Catat Transaksi", "📋 Laporan & Histori"])
+    
+    with tab1:
+        with st.container(border=True):
+            st.markdown("<h3 style='margin-bottom:15px; font-size:1.2rem;'>Input Mutasi Baru</h3>", unsafe_allow_html=True)
+            with st.form("transaction_form"):
                 col1, col2 = st.columns(2)
                 with col1:
-                    selected_goal = st.selectbox("Pilih Target", latest_goals["goal"].tolist())
+                    t_date = st.date_input("Tanggal", value=date.today())
+                    t_type = st.selectbox("Jenis", ["Income", "Expense"])
                 with col2:
-                    add_amount = st.number_input("Nominal Tambahan (Gunakan minus untuk tarik)", step=1.0)
+                    acc = st.selectbox("Akun Sumber/Tujuan", list(ACCOUNT_OPTIONS.keys()))
+                    amt = st.number_input("Nominal (Rp)", min_value=0, step=100000, format="%d")
                 
-                submit_update = st.form_submit_button("Update Progress", use_container_width=True)
+                note = st.selectbox("Kategori / Catatan", ["Gaji", "Tunjangan", "Uang Makan", "Bulanan", "Biaya Admin Bank", "Lainnya"])
                 
-                if submit_update:
-                    if add_amount == 0:
-                        st.error("Nominal tidak boleh 0.")
+                if st.form_submit_button("Simpan Transaksi", type="primary", use_container_width=True):
+                    if amt <= 0: st.error("Nominal tidak valid.")
                     else:
-                        old_record = latest_goals[latest_goals["goal"] == selected_goal].iloc[0]
-                        new_current = old_record["current"] + add_amount
-                        
-                        update_record = pd.DataFrame([{
-                            "goal": selected_goal,
-                            "target": old_record["target"],
-                            "current": new_current,
-                            "unit": old_record["unit"]
-                        }])
-                        append_csv(update_record, GOAL_FILE)
-                        
-                        unit_label = "Gram" if old_record["unit"] == "Gram" else "Rp"
-                        st.success(f"Progress {selected_goal} berhasil diupdate sebesar {add_amount:,.2f} {unit_label}.")
+                        append_csv(pd.DataFrame([{"date": t_date, "type": t_type, "note": note, "amount": amt, "account": acc}]), TRANSACTION_FILE)
+                        st.success("Tersimpan!")
                         st.rerun()
                         
-        with tab2:
-            with st.form("new_goal_form"):
-                col1, col2, col3, col4 = st.columns([3, 1, 2, 2])
-                with col1:
-                    goal_name = st.text_input("Goal Name", placeholder="Nikah (Emas)")
-                with col2:
-                    goal_unit = st.selectbox("Satuan", ["Rp", "Gram"])
-                with col3:
-                    target_amount = st.number_input("Target", min_value=0.0, step=1.0)
-                with col4:
-                    current_amount = st.number_input("Terkumpul", min_value=0.0, step=1.0)
+    with tab2:
+        if not transactions.empty:
+            st.markdown("**Histori Transaksi**")
+            hist = transactions.sort_values("date", ascending=False).copy()
+            h_disp = hist.copy()
+            h_disp["date"] = h_disp["date"].dt.strftime("%d %b %Y")
+            h_disp["amount"] = h_disp["amount"].map(rupiah)
+            st.dataframe(h_disp.rename(columns=lambda x: x.title()), use_container_width=True, hide_index=True)
+            
+            with st.expander("Hapus Transaksi"):
+                hist["label"] = hist["date"].dt.strftime("%Y-%m-%d") + " | " + hist["type"] + " | " + hist["amount"].map(rupiah) + " | " + hist["note"]
+                opts = hist["label"].to_dict()
+                sel = st.selectbox("Pilih data:", options=list(opts.keys()), format_func=lambda x: opts[x])
+                if st.button("Hapus", type="primary"):
+                    raw = pd.read_csv(TRANSACTION_FILE).drop(sel)
+                    raw.to_csv(TRANSACTION_FILE, index=False)
+                    st.rerun()
+        else:
+            st.info("Belum ada transaksi.")
 
-                submit_new = st.form_submit_button("Save New Goal", use_container_width=True)
+# =========================================================
+# PAGE 3: ASSETS
+# =========================================================
 
-                if submit_new:
-                    if not goal_name:
-                        st.error("Nama target tidak boleh kosong.")
-                    elif goal_name in latest_goals["goal"].values:
-                        st.error("Nama target sudah ada! Gunakan tab 'Update Progress'.")
-                    elif target_amount <= 0:
-                        st.error("Target harus lebih dari 0.")
-                    else:
-                        new_goal = pd.DataFrame([{
-                            "goal": goal_name,
-                            "target": target_amount,
-                            "current": current_amount,
-                            "unit": goal_unit
-                        }])
-                        append_csv(new_goal, GOAL_FILE)
-                        st.success("Target finansial baru berhasil dibuat.")
-                        st.rerun()
-
-    else:
+elif page == "🏦 Assets":
+    render_page_header("Asset Snapshot", "Perbarui saldo akhir rekening, e-wallet, investasi, atau piutang.")
+    
+    tab1, tab2 = st.tabs(["💼 Posisi Terkini", "🔄 Update Saldo"])
+    
+    with tab1:
+        latest = latest_asset_balances(assets)
+        if not latest.empty:
+            st.markdown("**Daftar Aset Aktif**")
+            disp = [{"Akun": r["account"], "Kategori": ACCOUNT_OPTIONS.get(r["account"], "-"), "Saldo": rupiah(r["balance"])} for _, r in latest.iterrows()]
+            st.dataframe(pd.DataFrame(disp), use_container_width=True, hide_index=True)
+            
+            st.markdown("---")
+            st.markdown("**Riwayat Update Saldo**")
+            h_disp = assets.sort_values("date", ascending=False).copy()
+            h_disp["date"] = h_disp["date"].dt.strftime("%d %b %Y")
+            h_disp["balance"] = h_disp["balance"].map(rupiah)
+            st.dataframe(h_disp.rename(columns=lambda x: x.title()), use_container_width=True, hide_index=True)
+            
+            with st.expander("Hapus Riwayat Aset"):
+                assets["lbl"] = assets["date"].dt.strftime("%Y-%m-%d") + " | " + assets["account"] + " | " + assets["balance"].map(rupiah)
+                opts = assets["lbl"].to_dict()
+                sel = st.selectbox("Pilih data:", options=list(opts.keys()), format_func=lambda x: opts[x])
+                if st.button("Hapus", type="primary"):
+                    pd.read_csv(ASSET_FILE).drop(sel).to_csv(ASSET_FILE, index=False)
+                    st.rerun()
+        else:
+            st.info("Belum ada data aset.")
+            
+    with tab2:
         with st.container(border=True):
-            with st.form("new_goal_form_initial"):
-                col1, col2, col3, col4 = st.columns([3, 1, 2, 2])
-                with col1:
-                    goal_name = st.text_input("Goal Name", placeholder="Nikah (Emas)")
-                with col2:
-                    goal_unit = st.selectbox("Satuan", ["Rp", "Gram"])
-                with col3:
-                    target_amount = st.number_input("Target Amount", min_value=0.0, step=1.0)
-                with col4:
-                    current_amount = st.number_input("Initial Amount", min_value=0.0, step=1.0)
+            st.markdown("<h3 style='margin-bottom:15px; font-size:1.2rem;'>Form Opname Aset</h3>", unsafe_allow_html=True)
+            with st.form("asset_form"):
+                c1, c2, c3 = st.columns(3)
+                with c1: a_date = st.date_input("Tanggal", value=date.today())
+                with c2: a_acc = st.selectbox("Akun / Instrumen", list(ACCOUNT_OPTIONS.keys()))
+                with c3: a_bal = st.number_input("Saldo Akhir Terkini", min_value=0, step=100000)
+                
+                if st.form_submit_button("Simpan Snapshot", type="primary", use_container_width=True):
+                    append_csv(pd.DataFrame([{"date": a_date, "account": a_acc, "balance": a_bal}]), ASSET_FILE)
+                    st.success("Saldo diperbarui!")
+                    st.rerun()
 
-                submit_initial = st.form_submit_button("Save Goal", use_container_width=True)
+# =========================================================
+# PAGE 4: GOALS
+# =========================================================
 
-                if submit_initial:
-                    if not goal_name:
-                        st.error("Nama target tidak boleh kosong.")
-                    elif target_amount <= 0:
-                        st.error("Target harus lebih dari 0.")
+elif page == "🎯 Goals":
+    render_page_header("Financial Goals", "Alokasikan kekayaan Anda ke berbagai tujuan masa depan.")
+    
+    latest_a = latest_asset_balances(assets)
+    tot_rp = latest_a["balance"].sum() if not latest_a.empty else 0
+    latest_g = goals.drop_duplicates(subset=["goal"], keep="last") if not goals.empty else pd.DataFrame()
+    tot_alloc = latest_g[latest_g["unit"] == "Rp"]["current"].sum() if not latest_g.empty else 0
+    unalloc = tot_rp - tot_alloc
+
+    st.markdown("**Status Alokasi Aset (Rupiah)**")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Kekayaan Tersedia", rupiah(tot_rp))
+    c2.metric("Teralokasi ke Target", rupiah(tot_alloc))
+    c3.metric("Belum Dialokasikan", rupiah(unalloc), delta="Over-allocated!" if unalloc < 0 else "Aman", delta_color="inverse" if unalloc < 0 else "normal")
+    if unalloc < 0: st.error("⚠️ Alokasi melebihi uang fisik!")
+    
+    st.write("---")
+    
+    tab1, tab2 = st.tabs(["🚀 Progres Berjalan", "⚙️ Kelola Target"])
+    
+    with tab1:
+        if not latest_g.empty:
+            cols = st.columns(3)
+            for i, (_, g) in enumerate(latest_g.iterrows()):
+                tgt, cur, uni = g["target"], g["current"], g.get("unit", "Rp")
+                prog = min(max((cur / tgt) if tgt > 0 else 0, 0), 1)
+                ftgt = f"{tgt:,.2f} gr" if uni == "Gram" else rupiah(tgt)
+                fcur = f"{cur:,.2f} gr" if uni == "Gram" else rupiah(cur)
+                
+                with cols[i % 3]:
+                    with st.container(border=True):
+                        st.markdown(f"<div style='font-size:1.1rem; font-weight:700; color:#0f172a;'>{g['goal']}</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='font-size:1.8rem; font-weight:800; margin:10px 0; color:#3b82f6;'>{prog*100:.1f}%</div>", unsafe_allow_html=True)
+                        st.progress(prog)
+                        st.markdown(f"<div style='font-size:0.85rem; color:#64748b; margin-top:5px;'>{fcur} / {ftgt}</div>", unsafe_allow_html=True)
+        else:
+            st.info("Belum ada target.")
+            
+    with tab2:
+        if not latest_g.empty:
+            t_upd, t_new = st.tabs(["Update Saldo Target", "Buat Target Baru"])
+            with t_upd:
+                with st.form("upd_g"):
+                    c1, c2 = st.columns(2)
+                    with c1: sel_g = st.selectbox("Pilih Target", latest_g["goal"].tolist())
+                    with c2: add_a = st.number_input("Nominal (Minus utk tarik)", step=1.0)
+                    if st.form_submit_button("Update", type="primary", use_container_width=True):
+                        if add_a == 0: st.error("Isi nominal!")
+                        else:
+                            old = latest_g[latest_g["goal"] == sel_g].iloc[0]
+                            append_csv(pd.DataFrame([{"goal": sel_g, "target": old["target"], "current": old["current"]+add_a, "unit": old["unit"]}]), GOAL_FILE)
+                            st.rerun()
+            with t_new:
+                with st.form("new_g"):
+                    c1, c2, c3, c4 = st.columns([3,1,2,2])
+                    with c1: g_nm = st.text_input("Nama Target")
+                    with c2: g_un = st.selectbox("Satuan", ["Rp", "Gram"])
+                    with c3: g_tg = st.number_input("Target Angka", min_value=0.0, step=1.0)
+                    with c4: g_cr = st.number_input("Terkumpul", min_value=0.0, step=1.0)
+                    if st.form_submit_button("Simpan", type="primary", use_container_width=True):
+                        if not g_nm or g_tg <= 0: st.error("Data tidak valid.")
+                        else:
+                            append_csv(pd.DataFrame([{"goal": g_nm, "target": g_tg, "current": g_cr, "unit": g_un}]), GOAL_FILE)
+                            st.rerun()
+        else:
+            with st.form("init_g"):
+                c1, c2, c3, c4 = st.columns([3,1,2,2])
+                with c1: g_nm = st.text_input("Nama Target")
+                with c2: g_un = st.selectbox("Satuan", ["Rp", "Gram"])
+                with c3: g_tg = st.number_input("Target Angka", min_value=0.0, step=1.0)
+                with c4: g_cr = st.number_input("Terkumpul", min_value=0.0, step=1.0)
+                if st.form_submit_button("Buat Target Pertama", type="primary", use_container_width=True):
+                    if not g_nm or g_tg <= 0: st.error("Data tidak valid.")
                     else:
-                        new_goal = pd.DataFrame([{
-                            "goal": goal_name,
-                            "target": target_amount,
-                            "current": current_amount,
-                            "unit": goal_unit
-                        }])
-                        append_csv(new_goal, GOAL_FILE)
-                        st.success("Target finansial berhasil dibuat.")
+                        append_csv(pd.DataFrame([{"goal": g_nm, "target": g_tg, "current": g_cr, "unit": g_un}]), GOAL_FILE)
                         st.rerun()
-
-    st.write("")
-    st.subheader("Current Progress")
-
-    if not latest_goals.empty:
-        cols = st.columns(min(len(latest_goals), 3) if len(latest_goals) > 0 else 1)
-
-        for i, (_, goal) in enumerate(latest_goals.iterrows()):
-            target = goal["target"]
-            current = goal["current"]
-            unit = goal.get("unit", "Rp")
-            
-            progress = (current / target) if target > 0 else 0
-            progress = min(max(progress, 0), 1)
-            
-            # Formatting pintar berdasarkan satuan
-            if unit == "Gram":
-                fmt_curr = f"{current:,.2f} gr"
-                fmt_tgt = f"{target:,.2f} gr"
-            else:
-                fmt_curr = rupiah(current)
-                fmt_tgt = rupiah(target)
-
-            with cols[i % len(cols)]:
-                with st.container(border=True):
-                    st.subheader(goal["goal"])
-                    st.metric("Progress", f"{progress * 100:.1f}%")
-                    st.progress(progress)
-                    st.caption(f"{fmt_curr} of {fmt_tgt}")
-
-        st.write("---")
-        with st.expander("🗑️ Delete a Goal Record"):
-            
-            def format_delete_label(row):
-                u = row.get("unit", "Rp")
-                if u == "Gram":
-                    return f'{row["goal"]} | Target: {row["target"]:.2f} gr | Terkumpul: {row["current"]:.2f} gr'
-                return f'{row["goal"]} | Target: {rupiah(row["target"])} | Terkumpul: {rupiah(row["current"])}'
-
-            goals["delete_label"] = goals.apply(format_delete_label, axis=1)
-            
-            options = goals["delete_label"].to_dict()
-            selected_idx = st.selectbox(
-                "Pilih riwayat target yang ingin dihapus", 
-                options=list(options.keys()), 
-                format_func=lambda x: options[x]
-            )
-            
-            if st.button("Delete Selected Goal", type="primary"):
-                raw_df = pd.read_csv(GOAL_FILE)
-                raw_df = raw_df.drop(selected_idx)
-                raw_df.to_csv(GOAL_FILE, index=False)
-                st.success("Goal record berhasil dihapus.")
-                st.rerun()
-    else:
-        st.info("Belum ada financial goal.")

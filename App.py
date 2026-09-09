@@ -238,6 +238,34 @@ if page == "📊 Overview":
             st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
         else:
             st.info("Aset kosong.")
+    
+    # ==========================================
+    # FITUR REKONSILIASI (CASHFLOW VS ASET)
+    # ==========================================
+    st.markdown("---")
+    st.markdown("### ⚖️ Rekonsiliasi Kekayaan")
+    st.caption("Mendeteksi uang bocor dengan membandingkan total catatan arus kas vs saldo fisik aset saat ini.")
+    
+    tot_income = transactions[transactions["type"] == "Income"]["amount"].sum() if not transactions.empty else 0
+    tot_expense = transactions[transactions["type"] == "Expense"]["amount"].sum() if not transactions.empty else 0
+    net_cashflow = tot_income - tot_expense
+    
+    selisih = total_assets - net_cashflow
+    
+    r1, r2, r3 = st.columns(3)
+    r1.metric("Net Cashflow (Dari Catatan)", rupiah(net_cashflow))
+    r2.metric("Total Aset (Fisik Aktual)", rupiah(total_assets))
+    
+    # Kustomisasi warna selisih
+    delta_stat = "Aman" if selisih == 0 else ("Lebih (Lupa catat income)" if selisih > 0 else "Bocor (Lupa catat expense)")
+    r3.metric("Selisih (Unrecorded)", rupiah(selisih), delta=delta_stat, delta_color="off" if selisih == 0 else ("normal" if selisih > 0 else "inverse"))
+    
+    if selisih > 0:
+        st.info("💡 **Saldo fisik Anda lebih besar dari catatan.** Kemungkinan ada pemasukan atau bunga bank yang belum tercatat di Cashflow.")
+    elif selisih < 0:
+        st.warning("⚠️ **Saldo fisik Anda lebih kecil.** Ada pengeluaran (atau biaya admin) yang bocor dan belum Anda catat di Cashflow!")
+    else:
+        st.success("✅ **Sempurna!** Seluruh catatan Cashflow Anda 100% presisi dan sinkron dengan saldo aktual Aset.")
 
 # =========================================================
 # PAGE 2: CASHFLOW 

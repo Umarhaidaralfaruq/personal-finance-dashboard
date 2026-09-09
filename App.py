@@ -348,8 +348,30 @@ elif page == "🏦 Assets":
                 with c3: a_bal = st.number_input("Saldo Akhir", min_value=0, step=100000)
                 
                 if st.form_submit_button("Simpan Snapshot", type="primary", use_container_width=True):
+                    
+                    # Cek apakah akun ini sudah punya histori atau ini baru pertama kali (Saldo Awal)
+                    is_new_account = True
+                    if not assets.empty and a_acc in assets["account"].values:
+                        is_new_account = False
+                        
+                    # 1. Simpan wujud fisik ke tabel Assets
                     supabase.table("assets").insert({"username": USERNAME, "date": str(a_date), "account": a_acc, "balance": a_bal}).execute()
-                    st.success("Tersimpan!"); st.rerun()
+                    
+                    # 2. INJEKSI OTOMATIS: Kalau ini Saldo Awal, lempar juga ke tabel Cashflow!
+                    if is_new_account and a_bal > 0:
+                        supabase.table("transactions").insert({
+                            "username": USERNAME, 
+                            "date": str(a_date), 
+                            "type": "Income", 
+                            "note": "Saldo Awal", 
+                            "amount": a_bal, 
+                            "account": a_acc
+                        }).execute()
+                        st.success(f"Sistem pintar aktif! Saldo {a_acc} otomatis disinkronkan ke Cashflow.")
+                    else:
+                        st.success("Snapshot berhasil diperbarui!")
+                        
+                    st.rerun()
                     
     with tab3:
         st.markdown("### Daftar Akun Aset Anda")

@@ -85,11 +85,16 @@ def rupiah(value):
     return f"Rp {float(value):,.0f}".replace(",", ".")
 
 def load_transactions():
-    res = supabase.table("transactions").select("*").eq("username", USERNAME).execute()
-    df = pd.DataFrame(res.data)
-    if df.empty: return pd.DataFrame(columns=["id", "date", "type", "note", "amount", "account"])
-    df["date"] = pd.to_datetime(df["date"])
-    return df
+    try:
+        res = supabase.table("transactions").select("*").eq("username", USERNAME).execute()
+        df = pd.DataFrame(res.data)
+        if df.empty: return pd.DataFrame(columns=["id", "date", "type", "note", "amount", "account"])
+        df["date"] = pd.to_datetime(df["date"])
+        return df
+    except Exception as e:
+        # Ini akan memaksa error aslinya tampil di layar aplikasi!
+        st.error(f"Pesan Error Asli dari Supabase: {str(e)}")
+        st.stop()
 
 def load_assets():
     res = supabase.table("assets").select("*").eq("username", USERNAME).execute()

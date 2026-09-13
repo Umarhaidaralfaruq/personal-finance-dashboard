@@ -31,7 +31,6 @@ st.markdown(
 # =========================================================
 # DATABASE & AUTHENTICATION
 # =========================================================
-# Inisialisasi Cookie Controller
 controller = CookieController()
 
 @st.cache_resource
@@ -40,19 +39,15 @@ def init_connection() -> Client:
 
 supabase = init_connection()
 
-# 1. Set default session state ke None jika baru pertama kali load
 if "username" not in st.session_state:
     st.session_state.username = None
 
-# 2. Tarik nilai dari cookie
 cookie_user = controller.get('username')
 
-# 3. SINKRONISASI: Jika session state kosong, tapi di cookie ADA isinya, masukkan ke session!
 if st.session_state.username is None and cookie_user is not None:
     st.session_state.username = cookie_user
-    st.rerun() # Refresh agar UI langsung berganti ke Dashboard
+    st.rerun()
 
-# Tampilan Halaman Login / Register / Demo
 if not st.session_state.username:
     st.markdown("""<div style="text-align:center; margin-top:5vh;">
         <h1 style="font-size:3rem; color:#0f172a;">Finance<span style="color:#3b82f6;">.Hub</span></h1>
@@ -69,31 +64,36 @@ if not st.session_state.username:
                 log_pwd = st.text_input("Password", type="password", key="log_p")
                 if st.button("Masuk", type="primary", use_container_width=True):
                     if log_usr and log_pwd:
-                        res = supabase.table("users").select("password").eq("username", log_usr).execute()
-                        if res.data:
-                            stored_hash = res.data[0]["password"].encode('utf-8')
-                            if bcrypt.checkpw(log_pwd.encode('utf-8'), stored_hash):
-                                # Simpan ke session state DAN cookies (umur 7 hari = 604800 detik)
-                                st.session_state.username = log_usr
-                                controller.set('username', log_usr, max_age=604800)
-                                st.rerun()
+                        try:
+                            res = supabase.table("users").select("password").eq("username", log_usr).execute()
+                            if res.data:
+                                stored_hash = res.data[0]["password"].encode('utf-8')
+                                if bcrypt.checkpw(log_pwd.encode('utf-8'), stored_hash):
+                                    st.session_state.username = log_usr
+                                    controller.set('username', log_usr, max_age=604800)
+                                    st.rerun()
+                                else:
+                                    st.error("Password salah!")
                             else:
-                                st.error("Password salah!")
-                        else:
-                            st.error("Username tidak ditemukan.")
+                                st.error("Username tidak ditemukan.")
+                        except Exception as e:
+                            st.error("Gagal terhubung ke database. Silakan coba beberapa saat lagi.")
             
             with tab_reg:
                 reg_usr = st.text_input("Username Baru", key="reg_u").strip().lower()
                 reg_pwd = st.text_input("Password Baru", type="password", key="reg_p")
                 if st.button("Buat Akun", type="primary", use_container_width=True):
                     if reg_usr and reg_pwd:
-                        check = supabase.table("users").select("username").eq("username", reg_usr).execute()
-                        if check.data:
-                            st.error("Username sudah terpakai, pilih yang lain.")
-                        else:
-                            hashed = bcrypt.hashpw(reg_pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-                            supabase.table("users").insert({"username": reg_usr, "password": hashed}).execute()
-                            st.success("Akun berhasil dibuat! Silakan Login.")
+                        try:
+                            check = supabase.table("users").select("username").eq("username", reg_usr).execute()
+                            if check.data:
+                                st.error("Username sudah terpakai, pilih yang lain.")
+                            else:
+                                hashed = bcrypt.hashpw(reg_pwd.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+                                supabase.table("users").insert({"username": reg_usr, "password": hashed}).execute()
+                                st.success("Akun berhasil dibuat! Silakan Login.")
+                        except Exception as e:
+                            st.error("Gagal membuat akun. Periksa koneksi Anda.")
                     else:
                         st.error("Isi semua kolom.")
                         
@@ -103,7 +103,6 @@ if not st.session_state.username:
                 st.caption("Jelajahi fitur lengkap Finance.Hub menggunakan data simulasi tanpa perlu membuat akun.")
                 st.write("")
                 if st.button("Masuk ke Halaman Demo", type="primary", use_container_width=True):
-                    # Otomatis bypass login ke username khusus demo
                     st.session_state.username = "demo_finance"
                     st.rerun()
                 st.markdown("</div>", unsafe_allow_html=True)
@@ -119,32 +118,30 @@ def rupiah(value):
     return f"Rp {float(value):,.0f}".replace(",", ".")
 
 def fetch_table(table_name, date_col=None):
-    res = supabase.table(table_name).select("*").eq("username", USERNAME).execute()
-    df = pd.DataFrame(res.data)
-    if date_col and not df.empty: df[date_col] = pd.to_datetime(df[date_col])
-    return df
+    try:
+        res = supabase.table(table_name).select("*").eq("username", USERNAME).execute()
+        df = pd.DataFrame(res.data)
+        if date_col and not df.empty: df[date_col] = pd.to_datetime(df[date_col])
+        return df
+    except Exception as e:
+        st.warning(f"Gagal memuat data dari {table_name}.")
+        return pd.DataFrame() # Mengembalikan DataFrame kosong agar aplikasi tidak crash
 
 transactions = fetch_table("transactions", "date")
 assets = fetch_table("assets", "date")
 goals = fetch_table("goals")
 accounts_data = fetch_table("accounts")
 
-# Kamus Akun Dinamis
 USER_ACCOUNTS = dict(zip(accounts_data["account_name"], accounts_data["account_type"])) if not accounts_data.empty else {}
 ACCOUNT_CATEGORIES = ["Liquid Cash", "Investment", "Commodity", "Receivable", "Debt (Utang)"]
 
-# Perbaikan Logika: Filter Aset Menggunakan Drop Duplicates berdasarkan Waktu Pembuatan
 def latest_asset_balances(assets_df):
     if assets_df.empty: return pd.DataFrame(columns=["account", "balance"])
-    
-    # Konversi created_at jadi datetime agar bisa disortir dengan presisi detik
     if "created_at" in assets_df.columns:
         assets_df["created_at"] = pd.to_datetime(assets_df["created_at"])
         sorted_df = assets_df.sort_values(by=["date", "created_at"])
     else:
         sorted_df = assets_df.sort_values(by=["date"])
-        
-    # Membuang duplikat nama akun, hanya menyisakan data yang paling terakhir (last)
     latest = sorted_df.drop_duplicates(subset=["account"], keep="last")
     return latest[["account", "balance"]]
 
@@ -165,8 +162,11 @@ if not USER_ACCOUNTS:
                 new_acc_type = st.selectbox("Jenis Aset", ACCOUNT_CATEGORIES)
                 if st.form_submit_button("Simpan & Mulai", type="primary", use_container_width=True):
                     if new_acc_name:
-                        supabase.table("accounts").insert({"username": USERNAME, "account_name": new_acc_name.strip(), "account_type": new_acc_type}).execute()
-                        st.rerun()
+                        try:
+                            supabase.table("accounts").insert({"username": USERNAME, "account_name": new_acc_name.strip(), "account_type": new_acc_type}).execute()
+                            st.rerun()
+                        except Exception as e:
+                            st.error("Gagal menyimpan akun.")
                     else:
                         st.error("Nama akun wajib diisi.")
     st.stop()
@@ -184,9 +184,10 @@ with st.sidebar:
     page = st.radio("MENU", ["📊 Overview", "💸 Cashflow", "🏦 Assets", "🎯 Goals"], label_visibility="collapsed")
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("🚪 Logout", use_container_width=True):
-        controller.remove('username') # 1. Hapus cookie di peramban
-        st.session_state.username = None # 2. Hapus sesi di memori aplikasi
-        st.rerun() # 3. Refresh ke halaman login
+        controller.remove('username')
+        st.session_state.username = None
+        st.rerun()
+
 # =========================================================
 # PAGE 1: OVERVIEW
 # =========================================================
@@ -254,24 +255,19 @@ if page == "📊 Overview":
         else:
             st.info("Aset kosong.")
     
-# ==========================================
-    # FITUR PERTUMBUHAN ASET (GROWTH & LOSS)
-    # ==========================================
     st.markdown("---")
     st.markdown("### 📈 Performa & Pertumbuhan Kekayaan")
     st.caption("Melacak seberapa besar nilai aset Anda berkembang (Capital Gain) atau menyusut (Capital Loss) dari modal awal.")
     
     tot_income = transactions[transactions["type"] == "Income"]["amount"].sum() if not transactions.empty else 0
     tot_expense = transactions[transactions["type"] == "Expense"]["amount"].sum() if not transactions.empty else 0
-    net_cashflow = tot_income - tot_expense  # Ini adalah 'Modal Bersih' yang disuntikkan ke aset
-    
-    selisih = total_assets - net_cashflow    # Ini adalah 'Keuntungan/Kerugian' murni
+    net_cashflow = tot_income - tot_expense  
+    selisih = total_assets - net_cashflow    
     
     r1, r2, r3 = st.columns(3)
     r1.metric("Modal Bersih (Net Cashflow)", rupiah(net_cashflow))
     r2.metric("Nilai Aset Terkini (Fisik)", rupiah(total_assets))
     
-    # Kustomisasi warna pertumbuhan
     delta_stat = "Stagnan" if selisih == 0 else ("Pertumbuhan (Gain/Bunga)" if selisih > 0 else "Penurunan (Loss/Susut)")
     r3.metric("Growth / Capital Gain", rupiah(selisih), delta=delta_stat, delta_color="off" if selisih == 0 else ("normal" if selisih > 0 else "inverse"))
     
@@ -304,8 +300,12 @@ elif page == "💸 Cashflow":
                 note = st.selectbox("Kategori", ["Gaji", "Tunjangan", "Uang Makan", "Bulanan", "Biaya Admin Bank", "Lainnya"])
                 if st.form_submit_button("Simpan Transaksi", type="primary", use_container_width=True):
                     if amt > 0:
-                        supabase.table("transactions").insert({"username": USERNAME, "date": str(t_date), "type": t_type, "note": note, "amount": amt, "account": acc}).execute()
-                        st.success("Tersimpan!"); st.rerun()
+                        try:
+                            supabase.table("transactions").insert({"username": USERNAME, "date": str(t_date), "type": t_type, "note": note, "amount": amt, "account": acc}).execute()
+                            st.success("Tersimpan!")
+                            st.rerun()
+                        except Exception as e:
+                            st.error("Gagal menyimpan transaksi. Periksa koneksi.")
                         
     with tab2:
         if not transactions.empty:
@@ -320,8 +320,11 @@ elif page == "💸 Cashflow":
                 opts = dict(zip(hist["id"], hist["lbl"]))
                 sel_id = st.selectbox("Pilih data:", options=list(opts.keys()), format_func=lambda x: opts[x])
                 if st.button("Hapus", type="primary"):
-                    supabase.table("transactions").delete().eq("id", sel_id).execute()
-                    st.rerun()
+                    try:
+                        supabase.table("transactions").delete().eq("id", sel_id).execute()
+                        st.rerun()
+                    except Exception as e:
+                        st.error("Gagal menghapus transaksi.")
         else:
             st.info("Belum ada transaksi.")
 
@@ -349,8 +352,11 @@ elif page == "🏦 Assets":
                 opts = dict(zip(assets["id"], assets["lbl"]))
                 sel_id = st.selectbox("Pilih data snapshot yang akan dihapus:", options=list(opts.keys()), format_func=lambda x: opts[x])
                 if st.button("Hapus Aset", type="primary"):
-                    supabase.table("assets").delete().eq("id", sel_id).execute()
-                    st.rerun()
+                    try:
+                        supabase.table("assets").delete().eq("id", sel_id).execute()
+                        st.rerun()
+                    except Exception as e:
+                        st.error("Gagal menghapus riwayat aset.")
         else:
             st.info("Belum ada rekam jejak saldo.")
             
@@ -363,30 +369,28 @@ elif page == "🏦 Assets":
                 with c3: a_bal = st.number_input("Saldo Akhir", min_value=0, step=100000)
                 
                 if st.form_submit_button("Simpan Snapshot", type="primary", use_container_width=True):
-                    
-                    # Cek apakah akun ini sudah punya histori atau ini baru pertama kali (Saldo Awal)
                     is_new_account = True
                     if not assets.empty and a_acc in assets["account"].values:
                         is_new_account = False
                         
-                    # 1. Simpan wujud fisik ke tabel Assets
-                    supabase.table("assets").insert({"username": USERNAME, "date": str(a_date), "account": a_acc, "balance": a_bal}).execute()
-                    
-                    # 2. INJEKSI OTOMATIS: Kalau ini Saldo Awal, lempar juga ke tabel Cashflow!
-                    if is_new_account and a_bal > 0:
-                        supabase.table("transactions").insert({
-                            "username": USERNAME, 
-                            "date": str(a_date), 
-                            "type": "Income", 
-                            "note": "Saldo Awal", 
-                            "amount": a_bal, 
-                            "account": a_acc
-                        }).execute()
-                        st.success(f"Sistem pintar aktif! Saldo {a_acc} otomatis disinkronkan ke Cashflow.")
-                    else:
-                        st.success("Snapshot berhasil diperbarui!")
+                    try:
+                        supabase.table("assets").insert({"username": USERNAME, "date": str(a_date), "account": a_acc, "balance": a_bal}).execute()
                         
-                    st.rerun()
+                        if is_new_account and a_bal > 0:
+                            supabase.table("transactions").insert({
+                                "username": USERNAME, 
+                                "date": str(a_date), 
+                                "type": "Income", 
+                                "note": "Saldo Awal", 
+                                "amount": a_bal, 
+                                "account": a_acc
+                            }).execute()
+                            st.success(f"Sistem pintar aktif! Saldo {a_acc} otomatis disinkronkan ke Cashflow.")
+                        else:
+                            st.success("Snapshot berhasil diperbarui!")
+                        st.rerun()
+                    except Exception as e:
+                        st.error("Gagal menyimpan snapshot saldo.")
                     
     with tab3:
         st.markdown("### Daftar Akun Aset Anda")
@@ -398,8 +402,11 @@ elif page == "🏦 Assets":
                 n_type = st.selectbox("Kategori Aset", ACCOUNT_CATEGORIES)
                 if st.form_submit_button("Simpan Akun", type="primary"):
                     if n_name:
-                        supabase.table("accounts").insert({"username": USERNAME, "account_name": n_name.strip(), "account_type": n_type}).execute()
-                        st.rerun()
+                        try:
+                            supabase.table("accounts").insert({"username": USERNAME, "account_name": n_name.strip(), "account_type": n_type}).execute()
+                            st.rerun()
+                        except Exception as e:
+                            st.error("Gagal menambahkan akun. Pastikan nama tidak duplikat.")
 
 # =========================================================
 # PAGE 4: GOALS
@@ -445,15 +452,21 @@ elif page == "🎯 Goals":
                 with c2: add_a = st.number_input("Nominal Tambahan (Bisa Minus)", step=1.0)
                 if st.form_submit_button("Update Progres", type="primary"):
                     if add_a != 0:
-                        old = latest_g[latest_g["goal"] == sel_g].iloc[0]
-                        supabase.table("goals").insert({"username": USERNAME, "goal": sel_g, "target": float(old["target"]), "current": float(old["current"])+add_a, "unit": old["unit"]}).execute()
-                        st.rerun()
+                        try:
+                            old = latest_g[latest_g["goal"] == sel_g].iloc[0]
+                            supabase.table("goals").insert({"username": USERNAME, "goal": sel_g, "target": float(old["target"]), "current": float(old["current"])+add_a, "unit": old["unit"]}).execute()
+                            st.rerun()
+                        except Exception as e:
+                            st.error("Gagal mengupdate progres target.")
             
             with st.expander("🗑️ Hapus Target"):
                 sel_del_g = st.selectbox("Pilih Target untuk Dihapus:", latest_g["goal"].tolist())
                 if st.button("Hapus Keseluruhan Target", type="primary"):
-                    supabase.table("goals").delete().eq("username", USERNAME).eq("goal", sel_del_g).execute()
-                    st.rerun()
+                    try:
+                        supabase.table("goals").delete().eq("username", USERNAME).eq("goal", sel_del_g).execute()
+                        st.rerun()
+                    except Exception as e:
+                        st.error("Gagal menghapus target.")
         
         with st.expander("+ Buat Target Baru"):
             with st.form("new_g"):
@@ -464,5 +477,8 @@ elif page == "🎯 Goals":
                 with c4: g_cr = st.number_input("Terkumpul", min_value=0.0, step=1.0)
                 if st.form_submit_button("Simpan", type="primary"):
                     if g_nm and g_tg > 0:
-                        supabase.table("goals").insert({"username": USERNAME, "goal": g_nm, "target": g_tg, "current": g_cr, "unit": g_un}).execute()
-                        st.rerun()
+                        try:
+                            supabase.table("goals").insert({"username": USERNAME, "goal": g_nm, "target": g_tg, "current": g_cr, "unit": g_un}).execute()
+                            st.rerun()
+                        except Exception as e:
+                            st.error("Gagal menyimpan target baru.")

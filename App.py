@@ -4,6 +4,7 @@ import plotly.express as px
 from datetime import date
 from supabase import create_client, Client
 import bcrypt
+from streamlit_cookies_controller import CookieController
 
 # =========================================================
 # CONFIG & CSS
@@ -30,14 +31,18 @@ st.markdown(
 # =========================================================
 # DATABASE & AUTHENTICATION
 # =========================================================
+# Inisialisasi Cookie Controller
+controller = CookieController()
+
 @st.cache_resource
 def init_connection() -> Client:
     return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
 
 supabase = init_connection()
 
+# Tarik username dari cookies jika ada, jika tidak set None
 if "username" not in st.session_state:
-    st.session_state.username = None
+    st.session_state.username = controller.get('username')
 
 # Tampilan Halaman Login / Register / Demo
 if not st.session_state.username:
@@ -60,7 +65,9 @@ if not st.session_state.username:
                         if res.data:
                             stored_hash = res.data[0]["password"].encode('utf-8')
                             if bcrypt.checkpw(log_pwd.encode('utf-8'), stored_hash):
+                                # Simpan ke session state DAN cookies (umur 7 hari = 604800 detik)
                                 st.session_state.username = log_usr
+                                controller.set('username', log_usr, max_age=604800)
                                 st.rerun()
                             else:
                                 st.error("Password salah!")
@@ -170,8 +177,8 @@ with st.sidebar:
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("🚪 Logout", use_container_width=True):
         st.session_state.username = None
+        controller.remove('username') # Hapus cookie saat logout
         st.rerun()
-
 # =========================================================
 # PAGE 1: OVERVIEW
 # =========================================================

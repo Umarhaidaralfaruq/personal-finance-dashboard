@@ -184,9 +184,9 @@ with st.sidebar:
     page = st.radio("MENU", ["📊 Overview", "💸 Cashflow", "🏦 Assets", "🎯 Goals"], label_visibility="collapsed")
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("🚪 Logout", use_container_width=True):
-        st.session_state.username = None
-        controller.remove('username') # Hapus cookie saat logout
-        st.rerun()
+        controller.remove('username') # 1. Hapus cookie di peramban
+        st.session_state.username = None # 2. Hapus sesi di memori aplikasi
+        st.rerun() # 3. Refresh ke halaman login
 # =========================================================
 # PAGE 1: OVERVIEW
 # =========================================================

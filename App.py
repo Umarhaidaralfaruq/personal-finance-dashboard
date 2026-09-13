@@ -426,7 +426,9 @@ elif page == "🎯 Goals":
     c3.metric("Belum Dialokasikan", rupiah(unalloc), delta="Over-allocated!" if unalloc < 0 else "Aman", delta_color="inverse" if unalloc < 0 else "normal")
     
     st.write("---")
-    tab1, tab2 = st.tabs(["🚀 Progres", "⚙️ Kelola Target"])
+    
+    # 🌟 TAMBAHAN TAB BARU: Simulasi Target
+    tab1, tab2, tab3 = st.tabs(["🚀 Progres", "⚙️ Kelola Target", "📈 Simulasi Target"])
     
     with tab1:
         if not latest_g.empty:
@@ -482,3 +484,89 @@ elif page == "🎯 Goals":
                             st.rerun()
                         except Exception as e:
                             st.error("Gagal menyimpan target baru.")
+                            
+    # 🌟 LOGIKA SIMULASI KETERCAPAIAN TARGET
+    with tab3:
+        if not latest_g.empty:
+            st.markdown("### Kalkulator Proyeksi Waktu")
+            
+            sim_goal_name = st.selectbox("Pilih Target yang ingin dihitung:", latest_g["goal"].tolist(), key="sim_select")
+            selected_goal = latest_g[latest_g["goal"] == sim_goal_name].iloc[0]
+            
+            tgt = float(selected_goal["target"])
+            cur = float(selected_goal["current"])
+            uni = selected_goal.get("unit", "Rp")
+            sisa = tgt - cur
+            
+            if sisa <= 0:
+                st.success("🎉 Luar biasa! Target ini sudah tercapai sepenuhnya.")
+            else:
+                st.write(f"Sisa yang harus dikumpulkan: **{rupiah(sisa) if uni == 'Rp' else f'{sisa:,.2f} gr'}**")
+                
+                sim_method = st.radio("Metode Proyeksi:", ["📝 Manual (Tentukan nominal tabungan)", "🤖 Otomatis (Rata-rata historis Cashflow)"], horizontal=True)
+                
+                est_saving = 0
+                
+                # 1. JIKA METODE MANUAL
+                if "Manual" in sim_method:
+                    est_saving = st.number_input(f"Kemampuan menabung per bulan ({'Rp' if uni == 'Rp' else 'Gram'})", min_value=0.0, step=100000.0 if uni == "Rp" else 1.0)
+                
+                # 2. JIKA METODE OTOMATIS
+                else:
+                    if not transactions.empty:
+                        hist_period = st.selectbox("Ambil data rata-rata dari:", ["3 Bulan Terakhir", "6 Bulan Terakhir", "Semua Data Historis"])
+                        
+                        df_t = transactions.copy()
+                        df_t["month_period"] = df_t["date"].dt.to_period("M")
+                        curr_period = pd.Period(date.today().strftime('%Y-%m'), freq='M')
+                        
+                        # Filter bulan
+                        if "3" in hist_period:
+                            df_t = df_t[df_t["month_period"] >= (curr_period - 3)]
+                        elif "6" in hist_period:
+                            df_t = df_t[df_t["month_period"] >= (curr_period - 6)]
+                            
+                        # Hitung (Income - Expense) per bulan
+                        if not df_t.empty:
+                            monthly_summary = df_t.groupby(["month_period", "type"])["amount"].sum().unstack(fill_value=0)
+                            for c in ["Income", "Expense"]:
+                                if c not in monthly_summary.columns: monthly_summary[c] = 0
+                            
+                            monthly_summary["Saving"] = monthly_summary["Income"] - monthly_summary["Expense"]
+                            avg_saving = float(monthly_summary["Saving"].mean())
+                        else:
+                            avg_saving = 0
+                            
+                        if avg_saving <= 0:
+                            st.warning("⚠️ Rata-rata tabungan bulanan Anda di periode ini Negatif/Nol. Target tidak akan tercapai tanpa mengubah gaya hidup.")
+                        else:
+                            st.info(f"💡 Sistem mendeteksi rata-rata tabungan Anda adalah **{rupiah(avg_saving)} / bulan**.")
+                            
+                            # Jika target berbentuk Emas (Gram), minta pengguna input asumsi harga emas saat ini
+                            if uni == "Gram":
+                                asumsi_emas = st.number_input("Asumsi Harga Emas Saat Ini (Rp/Gram) untuk konversi:", value=1200000, step=10000)
+                                est_saving = avg_saving / asumsi_emas
+                                st.write(f"*(Setara dengan menabung **{est_saving:.2f} gram** / bulan)*")
+                            else:
+                                est_saving = avg_saving
+                    else:
+                        st.error("Anda belum memiliki histori transaksi yang cukup di menu Cashflow.")
+                
+                # HASIL KALKULASI
+                if est_saving > 0:
+                    import math
+                    months_needed = sisa / est_saving
+                    months_ceil = math.ceil(months_needed)
+                    
+                    # Tambahkan bulan ke tanggal hari ini menggunakan pandas DateOffset
+                    est_date = pd.Timestamp(date.today()) + pd.DateOffset(months=months_ceil)
+                    
+                    st.markdown(f"""
+                    <div style='padding: 20px; background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%); border: 1px solid #e2e8f0; border-radius: 12px; margin-top: 15px;'>
+                        <h4 style='margin-top:0; color:#0f172a;'>📅 Estimasi Tercapai</h4>
+                        <div style='font-size:1.1rem; color:#64748b;'>Anda membutuhkan sekitar <b style='color:#3b82f6;'>{months_ceil} bulan</b> (tepatnya {months_needed:.1f} bulan).</div>
+                        <div style='font-size:1.3rem; margin-top:10px;'>Target akan tercapai pada: <b>{est_date.strftime('%B %Y')}</b></div>
+                    </div>
+                    """, unsafe_allow_html=True)
+        else:
+            st.info("Buat minimal satu target finansial terlebih dahulu untuk menggunakan fitur ini.")

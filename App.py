@@ -40,9 +40,17 @@ def init_connection() -> Client:
 
 supabase = init_connection()
 
-# Tarik username dari cookies jika ada, jika tidak set None
+# 1. Set default session state ke None jika baru pertama kali load
 if "username" not in st.session_state:
-    st.session_state.username = controller.get('username')
+    st.session_state.username = None
+
+# 2. Tarik nilai dari cookie
+cookie_user = controller.get('username')
+
+# 3. SINKRONISASI: Jika session state kosong, tapi di cookie ADA isinya, masukkan ke session!
+if st.session_state.username is None and cookie_user is not None:
+    st.session_state.username = cookie_user
+    st.rerun() # Refresh agar UI langsung berganti ke Dashboard
 
 # Tampilan Halaman Login / Register / Demo
 if not st.session_state.username:

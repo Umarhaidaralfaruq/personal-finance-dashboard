@@ -5,6 +5,7 @@ from datetime import date
 from supabase import create_client, Client
 import bcrypt
 from streamlit_cookies_controller import CookieController
+import time
 
 # =========================================================
 # CONFIG & CSS
@@ -69,8 +70,10 @@ if not st.session_state.username:
                             if res.data:
                                 stored_hash = res.data[0]["password"].encode('utf-8')
                                 if bcrypt.checkpw(log_pwd.encode('utf-8'), stored_hash):
+                                    # SINKRONISASI DIPERBAIKI
                                     st.session_state.username = log_usr
                                     controller.set('username', log_usr, max_age=604800)
+                                    time.sleep(0.5) # Beri jeda 0.5 detik agar browser menyimpan cookie
                                     st.rerun()
                                 else:
                                     st.error("Password salah!")
@@ -185,6 +188,7 @@ with st.sidebar:
     st.markdown("<br>", unsafe_allow_html=True)
     if st.button("🚪 Logout", use_container_width=True):
         controller.remove('username')
+        time.sleep(0.5) # Beri jeda agar browser menghapus cookie sepenuhnya
         st.session_state.username = None
         st.rerun()
 

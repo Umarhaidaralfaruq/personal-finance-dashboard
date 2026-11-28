@@ -1,22 +1,23 @@
 import os
+import calendar
+from datetime import date, datetime
+from typing import List, Optional
 import bcrypt
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
 
-app = FastAPI()
+app = FastAPI(title="SisaGaji API")
 
-# Izinkan akses dari GitHub Pages (Frontend)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Nanti bisa dipersempit ke URL GitHub Pages lu
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Koneksi Supabase dari Environment Variables Vercel
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
@@ -26,36 +27,69 @@ class AuthRequest(BaseModel):
     username: str
     password: str
 
+class SettingsRequest(BaseModel):
+    username: str
+    salary_amount: float
+    payday_day: int
+    protected_fund: float
+    checkin_interval: int = 10
+
 class AccountRequest(BaseModel):
     username: str
     account_name: str
-    account_type: str
-
-class TransactionRequest(BaseModel):
-    username: str
-    date: str
-    type: str # "Income" atau "Expense"
-    note: str
-    amount: float
-    account: str
-
-class AssetRequest(BaseModel):
-    username: str
-    date: str
-    account: str
     balance: float
+
+class FixedExpenseRequest(BaseModel):
+    username: str
+    name: str
+    amount: float
+    due_day: int
+    status: str = "unpaid"
 
 class GoalRequest(BaseModel):
     username: str
-    goal: str
-    target: float
-    current: float
-    unit: str # "Rp" atau "Gram"
+    name: str
+    target_amount: float
+    current_amount: float = 0
+    deadline: Optional[str] = None
 
-# ================= ROUTES: AUTH =================
+class GoalUpdateRequest(BaseModel):
+    current_amount: float
+
+class AccountBalanceUpdate(BaseModel):
+    id: int
+    account_name: str
+    balance: float
+
+class CheckinRequest(BaseModel):
+    username: str
+    accounts: List[AccountBalanceUpdate]
+    known_income: float = 0
+    known_expenses: float = 0
+
+# ================= HELPERS =================
+def calc_days_to_payday(payday_day: int) -> int:
+    today = date.today()
+    year, month = today.year, today.month
+    last_day_this_month = calendar.monthrange(year, month)[1]
+    target_day = min(max(1, payday_day), last_day_this_month)
+    next_payday = date(year, month, target_day)
+
+    if next_payday <= today:
+        if month == 12:
+            year += 1
+            month = 1
+        else:
+            month += 1
+        last_day_next = calendar.monthrange(year, month)[1]
+        next_payday = date(year, month, min(max(1, payday_day), last_day_next))
+
+    return max(1, (next_payday - today).days)
+
+# ================= AUTH =================
 @app.get("/")
 def health_check():
-    return {"status": "Finance.Hub API is running"}
+    return {"status": "SisaGaji API is running"}
 
 @app.post("/api/login")
 def login(req: AuthRequest):
@@ -63,86 +97,188 @@ def login(req: AuthRequest):
     res = supabase.table("users").select("password").eq("username", usr).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Username tidak ditemukan.")
-    
-    stored_hash = res.data[0]["password"].encode("utf-8")
-    if bcrypt.checkpw(req.password.encode("utf-8"), stored_hash):
+    if bcrypt.checkpw(req.password.encode("utf-8"), res.data[0]["password"].encode("utf-8")):
         return {"status": "success", "username": usr}
     raise HTTPException(status_code=401, detail="Password salah!")
 
 @app.post("/api/register")
 def register(req: AuthRequest):
     usr = req.username.strip().lower()
-    check = supabase.table("users").select("username").eq("username", usr).execute()
-    if check.data:
+    if supabase.table("users").select("username").eq("username", usr).execute().data:
         raise HTTPException(status_code=400, detail="Username sudah terpakai.")
-    
     hashed = bcrypt.hashpw(req.password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
     supabase.table("users").insert({"username": usr, "password": hashed}).execute()
     return {"status": "success", "message": "Akun berhasil dibuat!"}
 
-# ================= ROUTES: DASHBOARD DATA =================
-@app.get("/api/data/{username}")
-def get_all_data(username: str):
-    """Mengambil seluruh data user dalam 1 kali request agar frontend cepat."""
-    tx = supabase.table("transactions").select("*").eq("username", username).execute().data
-    assets = supabase.table("assets").select("*").eq("username", username).execute().data
-    goals = supabase.table("goals").select("*").eq("username", username).execute().data
-    accounts = supabase.table("accounts").select("*").eq("username", username).execute().data
-    
-    return {
-        "accounts": accounts,
-        "transactions": tx,
-        "assets": assets,
-        "goals": goals
+# ================= DASHBOARD & CALCULATIONS =================
+@app.get("/api/sg/dashboard/{username}")
+def get_dashboard(username: str):
+    settings_res = supabase.table("sg_settings").select("*").eq("username", username).execute().data
+    accounts = supabase.table("sg_accounts").select("*").eq("username", username).order("id").execute().data
+    fixed_expenses = supabase.table("sg_fixed_expenses").select("*").eq("username", username).order("due_day").execute().data
+    goals = supabase.table("sg_goals").select("*").eq("username", username).order("id").execute().data
+    checkins = supabase.table("sg_checkins").select("*").eq("username", username).order("created_at", desc=True).execute().data
+
+    is_onboarded = len(settings_res) > 0 and len(accounts) > 0
+    settings = settings_res[0] if settings_res else {
+        "username": username, "salary_amount": 0, "payday_day": 25, "protected_fund": 0, "checkin_interval": 10
     }
 
-# ================= ROUTES: CRUD =================
-@app.post("/api/accounts")
+    total_balance = sum(float(a["balance"]) for a in accounts)
+    protected_fund = float(settings["protected_fund"])
+    # Hanya tagihan 'unpaid' yang dikurangi agar tidak hitung ganda
+    unpaid_fixed = sum(float(f["amount"]) for f in fixed_expenses if f["status"] == "unpaid")
+    goal_reserve = sum(float(g["current_amount"]) for g in goals)
+
+    operational_fund = total_balance - protected_fund - unpaid_fixed - goal_reserve
+    days_to_payday = calc_days_to_payday(int(settings["payday_day"]))
+
+    # Safe to Spend harian (batas konservatif 90% jika pengguna baru / < 2 check-in)
+    is_conservative = len(checkins) < 2
+    raw_daily = max(0.0, operational_fund / days_to_payday)
+    safe_to_spend = raw_daily * 0.9 if is_conservative else raw_daily
+
+    # Evaluasi Financial Health dari check-in terakhir
+    health_status = "Baru Mulai"
+    daily_est_spending = 0.0
+    projected_end_balance = total_balance - unpaid_fixed
+
+    if len(checkins) >= 2:
+        latest = checkins[0]
+        prev = checkins[1]
+        d1 = datetime.strptime(latest["checkin_date"], "%Y-%m-%d").date()
+        d0 = datetime.strptime(prev["checkin_date"], "%Y-%m-%d").date()
+        days_elapsed = max(1, (d1 - d0).days)
+        est_spend = float(latest["estimated_spending"])
+        daily_est_spending = max(0.0, est_spend / days_elapsed)
+        projected_end_balance = total_balance - (daily_est_spending * days_to_payday) - unpaid_fixed
+
+        if operational_fund < 0:
+            health_status = "Kritis (Defisit)"
+        elif daily_est_spending <= safe_to_spend:
+            health_status = "Sehat"
+        elif daily_est_spending <= safe_to_spend * 1.2:
+            health_status = "Waspada"
+        else:
+            health_status = "Boros"
+    elif operational_fund < 0:
+        health_status = "Kritis (Defisit)"
+    elif is_onboarded:
+        health_status = "Sehat (Fase Awal)"
+
+    return {
+        "is_onboarded": is_onboarded,
+        "settings": settings,
+        "accounts": accounts,
+        "fixed_expenses": fixed_expenses,
+        "goals": goals,
+        "checkins": checkins,
+        "metrics": {
+            "total_balance": total_balance,
+            "protected_fund": protected_fund,
+            "unpaid_fixed_expenses": unpaid_fixed,
+            "goal_reserve": goal_reserve,
+            "operational_fund": operational_fund,
+            "days_to_payday": days_to_payday,
+            "safe_to_spend": safe_to_spend,
+            "is_conservative": is_conservative,
+            "health_status": health_status,
+            "daily_est_spending": daily_est_spending,
+            "projected_end_balance": projected_end_balance,
+        }
+    }
+
+# ================= CRUD & ACTIONS =================
+@app.post("/api/sg/settings")
+def save_settings(req: SettingsRequest):
+    supabase.table("sg_settings").upsert(req.dict()).execute()
+    return {"status": "success"}
+
+@app.post("/api/sg/accounts")
 def add_account(req: AccountRequest):
-    supabase.table("accounts").insert(req.dict()).execute()
+    supabase.table("sg_accounts").insert(req.dict()).execute()
     return {"status": "success"}
 
-@app.post("/api/transactions")
-def add_transaction(req: TransactionRequest):
-    supabase.table("transactions").insert(req.dict()).execute()
+@app.delete("/api/sg/accounts/{acc_id}")
+def delete_account(acc_id: int):
+    supabase.table("sg_accounts").delete().eq("id", acc_id).execute()
     return {"status": "success"}
 
-@app.delete("/api/transactions/{tx_id}")
-def delete_transaction(tx_id: int):
-    supabase.table("transactions").delete().eq("id", tx_id).execute()
+@app.post("/api/sg/fixed-expenses")
+def add_fixed_expense(req: FixedExpenseRequest):
+    supabase.table("sg_fixed_expenses").insert(req.dict()).execute()
     return {"status": "success"}
 
-@app.post("/api/assets")
-def add_asset(req: AssetRequest):
-    # Cek apakah akun ini baru pertama kali diinput saldonya (fitur sistem pintar dari App.py)
-    existing = supabase.table("assets").select("id").eq("username", req.username).eq("account", req.account).execute().data
-    is_new_account = len(existing) == 0
+@app.patch("/api/sg/fixed-expenses/{exp_id}/toggle")
+def toggle_fixed_expense(exp_id: int):
+    res = supabase.table("sg_fixed_expenses").select("status").eq("id", exp_id).execute().data
+    if not res:
+        raise HTTPException(status_code=404, detail="Tagihan tidak ditemukan.")
+    new_status = "paid" if res[0]["status"] == "unpaid" else "unpaid"
+    supabase.table("sg_fixed_expenses").update({"status": new_status}).eq("id", exp_id).execute()
+    return {"status": "success", "new_status": new_status}
 
-    supabase.table("assets").insert(req.dict()).execute()
-
-    if is_new_account and req.balance > 0:
-        supabase.table("transactions").insert({
-            "username": req.username,
-            "date": req.date,
-            "type": "Income",
-            "note": "Saldo Awal",
-            "amount": req.balance,
-            "account": req.account
-        }).execute()
-        return {"status": "success", "auto_synced": True}
-    return {"status": "success", "auto_synced": False}
-
-@app.delete("/api/assets/{asset_id}")
-def delete_asset(asset_id: int):
-    supabase.table("assets").delete().eq("id", asset_id).execute()
+@app.delete("/api/sg/fixed-expenses/{exp_id}")
+def delete_fixed_expense(exp_id: int):
+    supabase.table("sg_fixed_expenses").delete().eq("id", exp_id).execute()
     return {"status": "success"}
 
-@app.post("/api/goals")
-def add_or_update_goal(req: GoalRequest):
-    supabase.table("goals").insert(req.dict()).execute()
+@app.post("/api/sg/goals")
+def add_goal(req: GoalRequest):
+    data = req.dict()
+    if not data["deadline"]:
+        data["deadline"] = None
+    supabase.table("sg_goals").insert(data).execute()
     return {"status": "success"}
 
-@app.delete("/api/goals/{username}/{goal_name}")
-def delete_goal(username: str, goal_name: str):
-    supabase.table("goals").delete().eq("username", username).eq("goal", goal_name).execute()
+@app.patch("/api/sg/goals/{goal_id}")
+def update_goal(goal_id: int, req: GoalUpdateRequest):
+    supabase.table("sg_goals").update({"current_amount": req.current_amount}).eq("id", goal_id).execute()
     return {"status": "success"}
+
+@app.delete("/api/sg/goals/{goal_id}")
+def delete_goal(goal_id: int):
+    supabase.table("sg_goals").delete().eq("id", goal_id).execute()
+    return {"status": "success"}
+
+@app.post("/api/sg/checkin")
+def submit_checkin(req: CheckinRequest):
+    # Ambil total saldo sebelumnya sebelum di-update
+    prev_accounts = supabase.table("sg_accounts").select("balance").eq("username", req.username).execute().data
+    prev_total = sum(float(a["balance"]) for a in prev_accounts)
+
+    # Update saldo tiap rekening
+    actual_total = 0.0
+    snapshots = []
+    for acc in req.accounts:
+        supabase.table("sg_accounts").update({
+            "balance": acc.balance,
+            "updated_at": datetime.utcnow().isoformat()
+        }).eq("id", acc.id).execute()
+        actual_total += acc.balance
+        snapshots.append({"account_name": acc.account_name, "balance": acc.balance})
+
+    expected_balance = prev_total + req.known_income - req.known_expenses
+    estimated_spending = expected_balance - actual_total
+
+    supabase.table("sg_checkins").insert({
+        "username": req.username,
+        "checkin_date": date.today().isoformat(),
+        "total_balance": actual_total,
+        "expected_balance": expected_balance,
+        "estimated_spending": estimated_spending,
+        "account_snapshots": snapshots
+    }).execute()
+
+    return {
+        "status": "success",
+        "actual_balance": actual_total,
+        "expected_balance": expected_balance,
+        "estimated_spending": estimated_spending
+    }
+
+@app.post("/api/sg/new-cycle/{username}")
+def start_new_cycle(username: str):
+    # Reset semua pengeluaran tetap menjadi 'unpaid' untuk siklus gajian baru
+    supabase.table("sg_fixed_expenses").update({"status": "unpaid"}).eq("username", username).execute()
+    return {"status": "success", "message": "Siklus gajian baru dimulai, semua tagihan di-reset ke unpaid."}

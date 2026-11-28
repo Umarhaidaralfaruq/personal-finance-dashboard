@@ -125,6 +125,8 @@
         <div><label>Interval Check-in (Hari)</label><input id="ob-interval" type="number" value="10" min="1"></div>
       </div>
       <button class="btn btn-primary" onclick="submitOnboarding()">Mulai Gunakan SisaGaji</button>
+      <button class="btn" style="margin-top:8px;" onclick="doLogout()">← Kembali ke Login / Batal</button>
+      <button id="ob-admin-btn" class="btn btn-accent hidden" style="margin-top:8px;" onclick="openAdminDirectly()">🛡️ Masuk ke Panel Admin</button>
     </div>
   </div>
 
@@ -140,6 +142,7 @@
       <div class="nav-item" onclick="showPage('fixed', this)"><span>🧾</span>Tagihan</div>
       <div class="nav-item" onclick="showPage('goals', this)"><span>🎯</span>Goal</div>
       <div class="nav-item" onclick="showPage('health', this)"><span>❤️</span>Health</div>
+      <div id="nav-admin" class="nav-item hidden" onclick="showPage('admin', this)"><span>🛡️</span>Admin</div>
       <div class="logout-desktop" style="margin-top:auto;">
         <button class="btn" onclick="doLogout()">🚪 Logout</button>
       </div>
@@ -277,12 +280,36 @@
           <table><thead><tr><th>Tanggal</th><th>Saldo Aktual</th><th>Saldo Proyeksi</th><th>Estimasi Pengeluaran</th></tr></thead><tbody id="ci-history-tbody"></tbody></table>
         </div>
       </section>
+
+      <!-- 6. ADMIN PANEL -->
+      <section id="page-admin" class="hidden">
+        <div class="row-between" style="margin-bottom:16px;">
+          <div>
+            <h1 style="margin:0; font-size:1.7rem;">🛡️ Admin Panel</h1>
+            <div style="color:var(--muted); font-size:0.88rem;">Pantau dan kelola seluruh akun terdaftar.</div>
+          </div>
+          <button class="btn btn-sm" onclick="loadAdminUsers()">🔄 Refresh</button>
+        </div>
+        <div class="metric" style="margin-bottom:16px;">
+          <div class="metric-label">Total Akun Terdaftar</div>
+          <div class="metric-val" id="adm-total-users">0</div>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr><th>Username / Email</th><th>Status</th><th>Rekening</th><th>Total Saldo</th><th>Check-in</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="adm-users-tbody"></tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
 
   <script>
     const API = 'https://personal-finance-dashboard-five-gold.vercel.app';
     let USERNAME = localStorage.getItem('sg_user');
+    let ADMIN_TOKEN = localStorage.getItem('sg_admin_token') || '';
     let DATA = null;
     let healthChartObj = null;
 
@@ -302,7 +329,11 @@
       const res = await fetch(`${API}/api/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:u, password:p}) });
       const d = await res.json();
       if (!res.ok) return document.getElementById('auth-msg').innerText = d.detail || 'Gagal login';
-      USERNAME = d.username; localStorage.setItem('sg_user', USERNAME); loadDashboard();
+      USERNAME = d.username;
+      ADMIN_TOKEN = d.admin_token || '';
+      localStorage.setItem('sg_user', USERNAME);
+      localStorage.setItem('sg_admin_token', ADMIN_TOKEN);
+      loadDashboard();
     }
 
     async function doRegister() {
@@ -313,7 +344,11 @@
       document.getElementById('auth-msg').innerText = d.message || d.detail;
     }
 
-    function doLogout() { localStorage.removeItem('sg_user'); location.reload(); }
+    function doLogout() {
+      localStorage.removeItem('sg_user');
+      localStorage.removeItem('sg_admin_token');
+      location.reload();
+    }
 
     // ================= LOAD & RENDER =================
     async function loadDashboard() {
@@ -323,6 +358,7 @@
       DATA = await res.json();
 
       if (!DATA.is_onboarded) {
+        if (ADMIN_TOKEN) document.getElementById('ob-admin-btn').classList.remove('hidden');
         document.getElementById('onboarding-view').classList.remove('hidden');
         document.getElementById('app-view').classList.add('hidden');
         return;
@@ -331,13 +367,50 @@
       document.getElementById('onboarding-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       document.getElementById('user-display').innerText = USERNAME;
+      document.getElementById('nav-admin').classList.toggle('hidden', !ADMIN_TOKEN);
       renderAll();
     }
 
     function showPage(name, el) {
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      el.classList.add('active');
-      ['dashboard','checkin','fixed','goals','health'].forEach(p => document.getElementById('page-'+p).classList.toggle('hidden', p !== name));
+      if (el) el.classList.add('active');
+      ['dashboard','checkin','fixed','goals','health','admin'].forEach(p => document.getElementById('page-'+p).classList.toggle('hidden', p !== name));
+      if (name === 'admin') loadAdminUsers();
+    }
+
+    function openAdminDirectly() {
+      document.getElementById('onboarding-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      document.getElementById('user-display').innerText = USERNAME;
+      document.getElementById('nav-admin').classList.remove('hidden');
+      showPage('admin', document.getElementById('nav-admin'));
+    }
+
+    async function loadAdminUsers() {
+      if (!ADMIN_TOKEN) return;
+      const res = await fetch(`${API}/api/admin/users`, { headers: { 'X-Admin-Token': ADMIN_TOKEN } });
+      if (!res.ok) return alert('Gagal memuat data admin.');
+      const d = await res.json();
+      document.getElementById('adm-total-users').innerText = d.total_users;
+      document.getElementById('adm-users-tbody').innerHTML = d.users.map(u => `
+        <tr>
+          <td><b>${u.username}</b> ${u.is_admin ? '<span class="badge badge-blue">ADMIN</span>' : ''}</td>
+          <td><span class="badge ${u.is_onboarded ? 'badge-green' : 'badge-yellow'}">${u.is_onboarded ? 'Aktif' : 'Belum Setup'}</span></td>
+          <td>${u.accounts_count}</td>
+          <td>${rp(u.total_balance)}</td>
+          <td>${u.checkins_count}x</td>
+          <td>${u.is_admin ? '-' : `<button class="btn btn-sm btn-danger" onclick="adminDeleteUser('${u.username}')">Hapus Akun</button>`}</td>
+        </tr>`).join('');
+    }
+
+    async function adminDeleteUser(target) {
+      if (!confirm(`Yakin hapus permanen akun "${target}" beserta semua datanya?`)) return;
+      const res = await fetch(`${API}/api/admin/users/${encodeURIComponent(target)}`, {
+        method: 'DELETE',
+        headers: { 'X-Admin-Token': ADMIN_TOKEN }
+      });
+      if (!res.ok) { const e = await res.json(); return alert(e.detail || 'Gagal menghapus.'); }
+      loadAdminUsers();
     }
 
     function toggleSettingsModal() {

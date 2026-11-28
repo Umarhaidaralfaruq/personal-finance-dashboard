@@ -7,6 +7,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
+import hashlib
+from fastapi import FastAPI, HTTPException, Header
 
 app = FastAPI(title="SisaGaji API")
 
@@ -21,6 +23,17 @@ app.add_middleware(
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+ADMIN_EMAIL = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
+
+def get_admin_token() -> str:
+    if not ADMIN_EMAIL:
+        return ""
+    return hashlib.sha256(f"{ADMIN_EMAIL}:{SUPABASE_KEY}".encode("utf-8")).hexdigest()
+
+def verify_admin(x_admin_token: Optional[str]):
+    expected = get_admin_token()
+    if not expected or x_admin_token != expected:
+        raise HTTPException(status_code=403, detail="Akses ditolak. Khusus Admin.")
 
 # ================= MODELS =================
 class AuthRequest(BaseModel):
@@ -96,9 +109,15 @@ def login(req: AuthRequest):
     usr = req.username.strip().lower()
     res = supabase.table("users").select("password").eq("username", usr).execute()
     if not res.data:
-        raise HTTPException(status_code=404, detail="Username tidak ditemukan.")
+        raise HTTPException(status_code=404, detail="Username/Email tidak ditemukan.")
     if bcrypt.checkpw(req.password.encode("utf-8"), res.data[0]["password"].encode("utf-8")):
-        return {"status": "success", "username": usr}
+        is_admin = bool(ADMIN_EMAIL and usr == ADMIN_EMAIL)
+        return {
+            "status": "success",
+            "username": usr,
+            "is_admin": is_admin,
+            "admin_token": get_admin_token() if is_admin else ""
+        }
     raise HTTPException(status_code=401, detail="Password salah!")
 
 @app.post("/api/register")
@@ -282,3 +301,41 @@ def start_new_cycle(username: str):
     # Reset semua pengeluaran tetap menjadi 'unpaid' untuk siklus gajian baru
     supabase.table("sg_fixed_expenses").update({"status": "unpaid"}).eq("username", username).execute()
     return {"status": "success", "message": "Siklus gajian baru dimulai, semua tagihan di-reset ke unpaid."}
+
+# ================= ADMIN ROUTES =================
+@app.get("/api/admin/users")
+def admin_list_users(x_admin_token: Optional[str] = Header(None)):
+    verify_admin(x_admin_token)
+    users = supabase.table("users").select("username").execute().data
+    settings = supabase.table("sg_settings").select("username").execute().data
+    accounts = supabase.table("sg_accounts").select("username, balance").execute().data
+    checkins = supabase.table("sg_checkins").select("username").execute().data
+
+    onboarded_set = {s["username"] for s in settings}
+    result = []
+    for u in users:
+        uname = u["username"]
+        u_accs = [a for a in accounts if a["username"] == uname]
+        u_cis = [c for c in checkins if c["username"] == uname]
+        result.append({
+            "username": uname,
+            "is_admin": uname == ADMIN_EMAIL,
+            "is_onboarded": uname in onboarded_set and len(u_accs) > 0,
+            "accounts_count": len(u_accs),
+            "total_balance": sum(float(a["balance"]) for a in u_accs),
+            "checkins_count": len(u_cis)
+        })
+    return {"total_users": len(result), "users": result}
+
+@app.delete("/api/admin/users/{target_username}")
+def admin_delete_user(target_username: str, x_admin_token: Optional[str] = Header(None)):
+    verify_admin(x_admin_token)
+    target = target_username.strip().lower()
+    if target == ADMIN_EMAIL:
+        raise HTTPException(status_code=400, detail="Tidak bisa menghapus akun admin sendiri.")
+
+    # Hapus bersih seluruh data user di semua tabel
+    for tbl in ["sg_checkins", "sg_goals", "sg_fixed_expenses", "sg_accounts", "sg_settings", "users"]:
+        supabase.table(tbl).delete().eq("username", target).execute()
+
+    return {"status": "success", "deleted": target}

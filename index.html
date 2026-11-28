@@ -948,8 +948,9 @@
       let lastClickTime = 0;
       let activeRequests = 0;
       let toastTimer = null;
+      let finalizeTimer = null;
+      let pendingState = null;
 
-      // Tangkap tombol terakhir yang diklik user
       document.addEventListener('click', (e) => {
         const btn = e.target.closest('button');
         if (btn) {
@@ -977,22 +978,52 @@
         }
       }
 
-      // Bungkus fetch() global agar semua tombol otomatis punya animasi loading & sukses
+      function finalizePending() {
+        if (!pendingState) return;
+        const { btn, origHTML, ok, isMutation } = pendingState;
+        pendingState = null;
+
+        if (btn && document.body.contains(btn)) {
+          btn.classList.remove('btn-loading');
+          if (ok) {
+            btn.classList.add('btn-success');
+            btn.innerHTML = '✓ Berhasil';
+            setTimeout(() => {
+              if (document.body.contains(btn)) {
+                btn.classList.remove('btn-success');
+                btn.innerHTML = origHTML;
+                btn.disabled = false;
+              }
+            }, 900);
+          } else {
+            btn.innerHTML = origHTML;
+            btn.disabled = false;
+          }
+        }
+
+        if (isMutation) {
+          if (ok) showToast('✓ Berhasil diperbarui!', 'ok');
+          else showToast('✕ Gagal memproses permintaan.', 'err');
+        }
+      }
+
       const origFetch = window.fetch.bind(window);
       window.fetch = async function (...args) {
         const opts = args[1] || {};
         const method = (opts.method || 'GET').toUpperCase();
         const isMutation = method !== 'GET';
 
-        // Pasang spinner ke tombol jika baru saja diklik (< 150ms)
-        let btn = null;
-        let origHTML = '';
+        clearTimeout(finalizeTimer);
+
         if (lastBtn && (Date.now() - lastClickTime < 150) && !lastBtn.classList.contains('btn-loading')) {
-          btn = lastBtn;
-          origHTML = btn.innerHTML;
+          const btn = lastBtn;
+          const origHTML = btn.innerHTML;
           btn.classList.add('btn-loading');
           btn.disabled = true;
           btn.innerHTML = `<span class="spinner"></span>Proses...`;
+          pendingState = { btn, origHTML, ok: true, isMutation };
+        } else if (isMutation && !pendingState) {
+          pendingState = { btn: null, origHTML: '', ok: true, isMutation: true };
         }
 
         activeRequests++;
@@ -1000,40 +1031,23 @@
 
         try {
           const res = await origFetch(...args);
-          if (btn && document.body.contains(btn)) {
-            btn.classList.remove('btn-loading');
-            if (res.ok) {
-              btn.classList.add('btn-success');
-              btn.innerHTML = '✓ Berhasil';
-              setTimeout(() => {
-                if (document.body.contains(btn)) {
-                  btn.classList.remove('btn-success');
-                  btn.innerHTML = origHTML;
-                  btn.disabled = false;
-                }
-              }, 900);
-            } else {
-              btn.innerHTML = origHTML;
-              btn.disabled = false;
-            }
-          }
-
-          if (isMutation) {
-            if (res.ok) showToast('✓ Berhasil diproses!', 'ok');
-            else showToast('✕ Gagal memproses permintaan.', 'err');
-          }
+          if (pendingState && !res.ok) pendingState.ok = false;
           return res;
         } catch (err) {
-          if (btn && document.body.contains(btn)) {
-            btn.classList.remove('btn-loading');
-            btn.innerHTML = origHTML;
-            btn.disabled = false;
-          }
+          if (pendingState) pendingState.ok = false;
           showToast('✕ Koneksi bermasalah, coba lagi.', 'err');
           throw err;
         } finally {
           activeRequests = Math.max(0, activeRequests - 1);
-          if (activeRequests === 0) setTopLoader(false);
+          if (activeRequests === 0) {
+            // Tunggu 80ms untuk memastikan tidak ada request lanjutan (loadDashboard) yang sedang jalan
+            finalizeTimer = setTimeout(() => {
+              if (activeRequests === 0) {
+                setTopLoader(false);
+                finalizePending();
+              }
+            }, 80);
+          }
         }
       };
     })();

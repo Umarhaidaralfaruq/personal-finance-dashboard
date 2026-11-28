@@ -3,90 +3,97 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Finance.Hub - Wealth Management</title>
+  <title>SisaGaji - Salary & Cashflow Management</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0f172a">
   <link rel="apple-touch-icon" href="icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --primary: #0f172a; --accent: #3b82f6; --border: #e2e8f0; }
+    :root { --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --primary: #0f172a; --accent: #2563eb; --border: #e2e8f0; --green: #16a34a; --yellow: #ca8a04; --red: #dc2626; }
     * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
     .hidden { display: none !important; }
-    
-    /* AUTH & ONBOARDING */
-    .center-box { max-width: 420px; margin: 8vh auto; padding: 20px; }
-    .brand { text-align: center; margin-bottom: 24px; }
-    .brand h1 { margin: 0; font-size: 2.4rem; }
-    .brand span { color: var(--accent); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 16px; }
-    
-    /* TABS & FORMS */
-    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 8px; }
-    .tab-btn { background: none; border: none; padding: 8px 12px; cursor: pointer; font-weight: 600; color: var(--muted); border-radius: 6px; }
-    .tab-btn.active { background: #eff6ff; color: var(--accent); }
-    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 12px; font-size: 0.95rem; }
-    label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
-    .btn { width: 100%; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: var(--text); }
-    .btn-primary { background: var(--primary); color: #fff; border: none; }
-    .btn-danger { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; width: auto; padding: 6px 10px; font-size: 0.8rem; }
 
-    /* APP LAYOUT */
+    /* AUTH & ONBOARDING */
+    .center-box { max-width: 460px; margin: 6vh auto; padding: 20px; }
+    .brand { text-align: center; margin-bottom: 24px; }
+    .brand h1 { margin: 0; font-size: 2.3rem; letter-spacing: -0.5px; }
+    .brand span { color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.04); margin-bottom: 16px; }
+    
+    /* FORMS & BUTTONS */
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 8px; }
+    .tab-btn { background: none; border: none; padding: 8px 14px; cursor: pointer; font-weight: 600; color: var(--muted); border-radius: 8px; }
+    .tab-btn.active { background: #eff6ff; color: var(--accent); }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 12px; font-size: 0.95rem; background: #fff; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .btn { width: 100%; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; color: var(--text); transition: 0.15s; }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; border: none; }
+    .btn-accent { background: var(--accent); color: #fff; border: none; }
+    .btn-sm { width: auto; padding: 6px 12px; font-size: 0.8rem; }
+    .btn-danger { background: #fee2e2; color: var(--red); border: 1px solid #fecaca; }
+
+    /* LAYOUT */
     .app-layout { display: flex; min-height: 100vh; }
     .sidebar { width: 240px; background: #fff; border-right: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; position: fixed; height: 100vh; }
-    .nav-item { padding: 12px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; }
+    .nav-item { padding: 11px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; color: var(--muted); margin-bottom: 6px; display: flex; align-items: center; gap: 10px; font-size: 0.92rem; }
     .nav-item.active { background: #eff6ff; color: var(--accent); }
-    .main-content { margin-left: 240px; flex: 1; padding: 28px; max-width: 1200px; }
-    
-    /* METRICS & GRIDS */
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
-    .grid-2 { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-bottom: 20px; }
-    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .metric { background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%); border: 1px solid var(--border); padding: 18px; border-radius: 12px; }
-    .metric-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .metric-val { font-size: 1.45rem; font-weight: 800; margin-top: 6px; }
-    
-    /* TABLE & PROGRESS */
+    .main-content { margin-left: 240px; flex: 1; padding: 28px; max-width: 1150px; }
+
+    /* HERO & METRICS */
+    .hero-card { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #fff; border-radius: 16px; padding: 24px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .hero-val { font-size: 2.3rem; font-weight: 800; margin: 6px 0; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 700; }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-yellow { background: #fef9c3; color: #854d0e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .metric { background: #fff; border: 1px solid var(--border); padding: 16px; border-radius: 12px; }
+    .metric-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .metric-val { font-size: 1.35rem; font-weight: 800; margin-top: 6px; }
+
+    /* TABLES & PROGRESS */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
     .progress-bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 10px 0; }
     .progress-fill { height: 100%; background: var(--accent); }
-    .alert { padding: 12px 16px; border-radius: 8px; font-size: 0.9rem; margin-top: 12px; }
-    .alert-success { background: #dcfce7; color: #166534; }
-    .alert-warn { background: #fef9c3; color: #854d0e; }
-    .alert-info { background: #e0f2fe; color: #075985; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 
-    /* RESPONSIVE MOBILE */
+    /* RESPONSIVE */
     @media (max-width: 900px) {
-      .sidebar { width: 100%; height: auto; bottom: 0; top: auto; flex-direction: row; justify-content: space-around; padding: 8px; border-right: none; border-top: 1px solid var(--border); z-index: 100; }
+      .sidebar { width: 100%; height: auto; bottom: 0; top: auto; flex-direction: row; justify-content: space-around; padding: 6px; border-right: none; border-top: 1px solid var(--border); z-index: 100; }
       .sidebar-header, .logout-desktop { display: none; }
-      .nav-item { flex-direction: column; font-size: 0.75rem; padding: 6px; margin: 0; gap: 2px; }
+      .nav-item { flex-direction: column; font-size: 0.7rem; padding: 6px 4px; margin: 0; gap: 2px; text-align: center; }
       .main-content { margin-left: 0; padding: 16px 16px 85px 16px; }
-      .grid-4, .grid-3, .grid-2, .grid-equal { grid-template-columns: 1fr; }
+      .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .hero-val { font-size: 1.8rem; }
     }
   </style>
 </head>
 <body>
 
-  <!-- ================= AUTH VIEW ================= -->
+  <!-- ================= AUTH ================= -->
   <div id="auth-view" class="center-box">
     <div class="brand">
-      <h1>Finance<span>.Hub</span></h1>
-      <p style="color:var(--muted); margin:4px 0 0;">Wealth Management System</p>
+      <h1>Sisa<span>Gaji</span></h1>
+      <p style="color:var(--muted); margin:4px 0 0;">Atur hari ini, tenang esok nanti.</p>
     </div>
     <div class="card">
       <div class="tabs">
-        <button class="tab-btn active" onclick="switchAuthTab('login', this)">🔒 Login</button>
-        <button class="tab-btn" onclick="switchAuthTab('reg', this)">📝 Daftar</button>
-        <button class="tab-btn" onclick="switchAuthTab('demo', this)">👀 Demo</button>
+        <button class="tab-btn active" onclick="switchAuth('login', this)">🔒 Login</button>
+        <button class="tab-btn" onclick="switchAuth('reg', this)">📝 Daftar</button>
       </div>
       <div id="auth-login">
-        <label>Username</label><input id="log-u" placeholder="Masukkan username">
-        <label>Password</label><input id="log-p" type="password" placeholder="Masukkan password">
+        <label>Username</label><input id="log-u" placeholder="Username">
+        <label>Password</label><input id="log-p" type="password" placeholder="Password">
         <button class="btn btn-primary" onclick="doLogin()">Masuk</button>
       </div>
       <div id="auth-reg" class="hidden">
@@ -94,147 +101,180 @@
         <label>Password Baru</label><input id="reg-p" type="password" placeholder="Buat password">
         <button class="btn btn-primary" onclick="doRegister()">Buat Akun</button>
       </div>
-      <div id="auth-demo" class="hidden" style="text-align:center;">
-        <p style="color:var(--muted); font-size:0.9rem;">Jelajahi fitur Finance.Hub menggunakan data simulasi tanpa membuat akun.</p>
-        <button class="btn btn-primary" onclick="doDemo()">Masuk ke Halaman Demo</button>
-      </div>
-      <div id="auth-msg" style="margin-top:10px; font-size:0.85rem; color:#dc2626; text-align:center;"></div>
+      <div id="auth-msg" style="margin-top:10px; font-size:0.85rem; text-align:center; color:var(--red);"></div>
     </div>
   </div>
 
-  <!-- ================= ONBOARDING VIEW ================= -->
+  <!-- ================= ONBOARDING ================= -->
   <div id="onboarding-view" class="center-box hidden">
     <div class="brand">
-      <h2 style="margin:0;">Setup Akun Aset Pertama</h2>
-      <p style="color:var(--muted); font-size:0.9rem;">Tambahkan minimal satu dompet/rekening untuk mulai.</p>
+      <h2 style="margin:0;">Setup Awal Sisa<span>Gaji</span></h2>
+      <p style="color:var(--muted); font-size:0.9rem;">Isi data dasar untuk menghitung Safe to Spend harianmu.</p>
     </div>
     <div class="card">
-      <label>Nama Akun (Misal: BCA, Bibit, Dompet)</label>
-      <input id="ob-name">
-      <label>Jenis Aset</label>
-      <select id="ob-type">
-        <option>Liquid Cash</option><option>Investment</option><option>Commodity</option><option>Receivable</option><option>Debt (Utang)</option>
-      </select>
-      <button class="btn btn-primary" onclick="addAccount('ob-name','ob-type')">Simpan & Mulai</button>
+      <label>Nama Rekening Pertama (Misal: BCA / Mandiri / Dompet)</label>
+      <input id="ob-acc-name" placeholder="BCA">
+      <label>Saldo Rekening Saat Ini (Rp)</label>
+      <input id="ob-acc-bal" type="number" placeholder="5000000">
+      <div class="grid-2" style="margin-bottom:0;">
+        <div><label>Gaji Bulanan (Rp)</label><input id="ob-salary" type="number" placeholder="7000000"></div>
+        <div><label>Tanggal Gajian (1-31)</label><input id="ob-payday" type="number" value="25" min="1" max="31"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <div><label>Dana Terlindungi (Rp)</label><input id="ob-protected" type="number" value="0"></div>
+        <div><label>Interval Check-in (Hari)</label><input id="ob-interval" type="number" value="10" min="1"></div>
+      </div>
+      <button class="btn btn-primary" onclick="submitOnboarding()">Mulai Gunakan SisaGaji</button>
     </div>
   </div>
 
-  <!-- ================= MAIN APP VIEW ================= -->
+  <!-- ================= MAIN APP ================= -->
   <div id="app-view" class="app-layout hidden">
     <aside class="sidebar">
       <div class="sidebar-header" style="margin-bottom:24px;">
-        <h2 style="margin:0;">Finance<span style="color:var(--accent);">.Hub</span></h2>
-        <div style="font-size:0.85rem; color:var(--muted); margin-top:4px;">User: <b id="user-display"></b></div>
+        <h2 style="margin:0;">Sisa<span style="color:var(--accent);">Gaji</span></h2>
+        <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">User: <b id="user-display"></b></div>
       </div>
-      <div class="nav-item active" onclick="showPage('overview', this)"><span>📊</span>Overview</div>
-      <div class="nav-item" onclick="showPage('cashflow', this)"><span>💸</span>Cashflow</div>
-      <div class="nav-item" onclick="showPage('assets', this)"><span>🏦</span>Assets</div>
-      <div class="nav-item" onclick="showPage('goals', this)"><span>🎯</span>Goals</div>
+      <div class="nav-item active" onclick="showPage('dashboard', this)"><span>📊</span>Dashboard</div>
+      <div class="nav-item" onclick="showPage('checkin', this)"><span>🔄</span>Check-in</div>
+      <div class="nav-item" onclick="showPage('fixed', this)"><span>🧾</span>Tagihan</div>
+      <div class="nav-item" onclick="showPage('goals', this)"><span>🎯</span>Goal</div>
+      <div class="nav-item" onclick="showPage('health', this)"><span>❤️</span>Health</div>
       <div class="logout-desktop" style="margin-top:auto;">
         <button class="btn" onclick="doLogout()">🚪 Logout</button>
       </div>
     </aside>
 
     <main class="main-content">
-      <!-- PAGE 1: OVERVIEW -->
-      <section id="page-overview">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-          <div><h1 style="margin:0; font-size:1.8rem;">Executive Summary</h1><div style="color:var(--muted); font-size:0.9rem;">Posisi kekayaan dan arus kas Anda.</div></div>
-          <button class="btn" style="width:auto;" onclick="doLogout()">🚪</button>
+      <!-- 1. DASHBOARD -->
+      <section id="page-dashboard">
+        <div class="row-between" style="margin-bottom:16px;">
+          <div>
+            <h1 style="margin:0; font-size:1.7rem;">Dashboard</h1>
+            <div style="color:var(--muted); font-size:0.88rem;">Ringkasan alokasi & batas belanja harian.</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" onclick="toggleSettingsModal()">⚙️ Pengaturan</button>
+            <button class="btn btn-sm" onclick="doLogout()">🚪</button>
+          </div>
         </div>
+
+        <div class="hero-card">
+          <div>
+            <div style="font-size:0.85rem; opacity:0.85; font-weight:600;">SAFE TO SPEND HARI INI</div>
+            <div class="hero-val" id="d-sts">Rp 0</div>
+            <div id="d-sts-note" style="font-size:0.82rem; opacity:0.85;"></div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.85rem; opacity:0.85;">Menuju Gajian</div>
+            <div style="font-size:1.8rem; font-weight:800;" id="d-days">0 Hari</div>
+            <div id="d-health-badge" class="badge badge-green" style="margin-top:6px;">Sehat</div>
+          </div>
+        </div>
+
         <div class="grid-4">
-          <div class="metric"><div class="metric-label">Total Net Worth</div><div class="metric-val" id="m-networth">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Liquid Cash</div><div class="metric-val" id="m-liquid">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Invest & Commodity</div><div class="metric-val" id="m-invest">Rp 0</div></div>
-          <div class="metric"><div class="metric-label" id="m-saving-lbl">Saving</div><div class="metric-val" id="m-saving">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Total Saldo</div><div class="metric-val" id="d-total">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Dana Operasional</div><div class="metric-val" id="d-ops" style="color:var(--accent);">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Dana Terlindungi</div><div class="metric-val" id="d-prot">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Tagihan Belum Lunas</div><div class="metric-val" id="d-unpaid" style="color:var(--red);">Rp 0</div></div>
         </div>
-        <div class="grid-2">
-          <div class="card"><b>Trend Arus Kas Bulanan</b><canvas id="cashflowChart" style="margin-top:12px; max-height:280px;"></canvas></div>
-          <div class="card"><b>Distribusi Aset</b><canvas id="assetChart" style="margin-top:12px; max-height:280px;"></canvas></div>
+
+        <!-- PANEL PENGATURAN & SIKLUS BARU (TOGGLE) -->
+        <div id="settings-panel" class="card hidden">
+          <h3 style="margin-top:0;">⚙️ Pengaturan Gaji, Tanggal Gajian & Alokasi</h3>
+          <div class="grid-2" style="margin-bottom:0;">
+            <div><label>Gaji Bulanan (Rp)</label><input type="number" id="set-salary"></div>
+            <div><label>Tanggal Gajian (1-31)</label><input type="number" id="set-payday" min="1" max="31"></div>
+            <div><label>Dana Terlindungi (Rp)</label><input type="number" id="set-protected"></div>
+            <div><label>Interval Check-in (Hari)</label><input type="number" id="set-interval" min="1"></div>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="saveSettings()">Simpan Pengaturan</button>
+            <button class="btn btn-accent btn-sm" onclick="startNewCycle()">🔄 Mulai Siklus Gajian Baru (Reset Tagihan)</button>
+          </div>
         </div>
+
         <div class="card">
-          <h3 style="margin-top:0;">📈 Performa & Pertumbuhan Kekayaan</h3>
+          <div class="row-between" style="margin-bottom:12px;">
+            <h3 style="margin:0;">🏦 Daftar Rekening</h3>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Rekening</th><th>Saldo</th><th>Aksi</th></tr></thead><tbody id="d-acc-tbody"></tbody></table>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:14px;">
+            <input id="new-acc-name" placeholder="Nama rekening baru" style="margin:0;">
+            <input id="new-acc-bal" type="number" placeholder="Saldo awal" style="margin:0;">
+            <button class="btn btn-primary btn-sm" onclick="addAccount()">+ Tambah</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CHECK-IN SALDO -->
+      <section id="page-checkin" class="hidden">
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Check-in Saldo</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Update saldo aktual tiap rekening tanpa perlu catat transaksi harian.</p>
+        <div class="card">
+          <h3 style="margin-top:0;">Update Saldo Rekening Saat Ini</h3>
+          <div id="ci-accounts-list"></div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div><label>Pemasukan Tambahan / Gaji Masuk (Opsional)</label><input type="number" id="ci-income" value="0"></div>
+            <div><label>Tagihan Besar yg Baru Dibayar (Opsional)</label><input type="number" id="ci-expense" value="0"></div>
+          </div>
+          <button class="btn btn-primary" onclick="submitCheckin()">Simpan Snapshot Check-in</button>
+        </div>
+      </section>
+
+      <!-- 3. PENGELUARAN TETAP -->
+      <section id="page-fixed" class="hidden">
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Pengeluaran Tetap</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Tagihan berstatus <b>Paid</b> otomatis tidak lagi mengurangi Dana Operasional.</p>
+        <div class="card">
+          <h3 style="margin-top:0;">+ Tambah Tagihan Bulanan</h3>
           <div class="grid-3" style="margin-bottom:0;">
-            <div class="metric"><div class="metric-label">Modal Bersih (Net Cashflow)</div><div class="metric-val" id="m-netcf">Rp 0</div></div>
-            <div class="metric"><div class="metric-label">Nilai Aset Terkini</div><div class="metric-val" id="m-phys">Rp 0</div></div>
-            <div class="metric"><div class="metric-label">Growth / Capital Gain</div><div class="metric-val" id="m-gain">Rp 0</div></div>
+            <div><label>Nama Tagihan</label><input id="fx-name" placeholder="Kost / Listrik / Internet"></div>
+            <div><label>Nominal (Rp)</label><input type="number" id="fx-amt" placeholder="500000"></div>
+            <div><label>Tanggal Jatuh Tempo (1-31)</label><input type="number" id="fx-due" value="1" min="1" max="31"></div>
           </div>
-          <div id="gain-alert" class="alert alert-info"></div>
-        </div>
-      </section>
-
-      <!-- PAGE 2: CASHFLOW -->
-      <section id="page-cashflow" class="hidden">
-        <h1 style="margin:0 0 16px; font-size:1.8rem;">Cashflow Management</h1>
-        <div class="card">
-          <h3 style="margin-top:0;">Input Mutasi Baru</h3>
-          <div class="grid-equal">
-            <div><label>Tanggal</label><input type="date" id="tx-date"></div>
-            <div><label>Jenis</label><select id="tx-type"><option>Income</option><option>Expense</option></select></div>
-            <div><label>Akun</label><select id="tx-acc"></select></div>
-            <div><label>Nominal (Rp)</label><input type="number" id="tx-amt" placeholder="100000"></div>
-          </div>
-          <label>Kategori</label>
-          <select id="tx-note"><option>Gaji</option><option>Tunjangan</option><option>Uang Makan</option><option>Bulanan</option><option>Biaya Admin Bank</option><option>Lainnya</option></select>
-          <button class="btn btn-primary" onclick="addTransaction()">Simpan Transaksi</button>
+          <button class="btn btn-primary btn-sm" onclick="addFixed()">Simpan Tagihan</button>
         </div>
         <div class="card table-wrap">
-          <h3 style="margin-top:0;">Histori Transaksi</h3>
-          <table><thead><tr><th>Tanggal</th><th>Jenis</th><th>Akun</th><th>Kategori</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody id="tx-tbody"></tbody></table>
+          <table><thead><tr><th>Tagihan</th><th>Jatuh Tempo</th><th>Nominal</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="fx-tbody"></tbody></table>
         </div>
       </section>
 
-      <!-- PAGE 3: ASSETS -->
-      <section id="page-assets" class="hidden">
-        <h1 style="margin:0 0 16px; font-size:1.8rem;">Asset Snapshot & Accounts</h1>
-        <div class="grid-equal">
-          <div class="card">
-            <h3 style="margin-top:0;">🔄 Update Saldo Akun</h3>
-            <label>Tanggal</label><input type="date" id="as-date">
-            <label>Akun</label><select id="as-acc"></select>
-            <label>Saldo Akhir (Rp)</label><input type="number" id="as-bal" placeholder="0">
-            <button class="btn btn-primary" onclick="addAsset()">Simpan Snapshot</button>
-          </div>
-          <div class="card">
-            <h3 style="margin-top:0;">⚙️ Tambah Akun Baru</h3>
-            <label>Nama Akun Baru</label><input id="new-acc-name" placeholder="Misal: Mandiri, Bibit">
-            <label>Kategori Aset</label>
-            <select id="new-acc-type"><option>Liquid Cash</option><option>Investment</option><option>Commodity</option><option>Receivable</option><option>Debt (Utang)</option></select>
-            <button class="btn btn-primary" onclick="addAccount('new-acc-name','new-acc-type')">Tambah Akun</button>
-          </div>
-        </div>
-        <div class="card table-wrap">
-          <h3 style="margin-top:0;">💼 Posisi Aset Terkini</h3>
-          <table><thead><tr><th>Akun</th><th>Kategori</th><th>Saldo Terkini</th></tr></thead><tbody id="as-latest-tbody"></tbody></table>
-        </div>
-      </section>
-
-      <!-- PAGE 4: GOALS -->
+      <!-- 4. GOALS -->
       <section id="page-goals" class="hidden">
-        <h1 style="margin:0 0 16px; font-size:1.8rem;">Financial Goals</h1>
-        <div class="grid-3">
-          <div class="metric"><div class="metric-label">Kekayaan Tersedia</div><div class="metric-val" id="g-avail">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Teralokasi ke Target</div><div class="metric-val" id="g-alloc">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Belum Dialokasikan</div><div class="metric-val" id="g-unalloc">Rp 0</div></div>
-        </div>
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Financial Goals</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Dana yang dialokasikan ke Goal dipisahkan dari budget belanja harian.</p>
         <div id="goals-grid" class="grid-3"></div>
-        <div class="grid-equal">
-          <div class="card">
-            <h3 style="margin-top:0;">+ Buat / Update Target</h3>
-            <label>Nama Target</label><input id="g-name" placeholder="Dana Darurat / Emas">
-            <div class="grid-equal">
-              <div><label>Satuan</label><select id="g-unit"><option>Rp</option><option>Gram</option></select></div>
-              <div><label>Target Angka</label><input type="number" id="g-target"></div>
-            </div>
-            <label>Terkumpul Saat Ini</label><input type="number" id="g-curr">
-            <button class="btn btn-primary" onclick="saveGoal()">Simpan Target</button>
+        <div class="card">
+          <h3 style="margin-top:0;">+ Buat Goal Baru</h3>
+          <div class="grid-2" style="margin-bottom:0;">
+            <div><label>Nama Goal</label><input id="g-name" placeholder="Dana Darurat / Liburan"></div>
+            <div><label>Target (Rp)</label><input type="number" id="g-target" placeholder="10000000"></div>
+            <div><label>Terkumpul Saat Ini (Rp)</label><input type="number" id="g-curr" value="0"></div>
+            <div><label>Deadline (Opsional)</label><input type="date" id="g-dead"></div>
           </div>
-          <div class="card">
-            <h3 style="margin-top:0;">📈 Simulasi Waktu Tercapai</h3>
-            <label>Pilih Target</label><select id="sim-goal" onchange="runSimulation()"></select>
-            <label>Tabungan per Bulan (Manual)</label><input type="number" id="sim-save" placeholder="Misal: 2000000" oninput="runSimulation()">
-            <div id="sim-result" class="alert alert-info">Pilih target dan masukkan nominal tabungan per bulan.</div>
-          </div>
+          <button class="btn btn-primary btn-sm" onclick="addGoal()">Simpan Goal</button>
+        </div>
+      </section>
+
+      <!-- 5. FINANCIAL HEALTH -->
+      <section id="page-health" class="hidden">
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Financial Health</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Evaluasi laju pengeluaran estimasi berdasarkan riwayat check-in saldo.</p>
+        <div class="grid-3">
+          <div class="metric"><div class="metric-label">Status Kesehatan</div><div class="metric-val" id="h-status">-</div></div>
+          <div class="metric"><div class="metric-label">Laju Pengeluaran / Hari</div><div class="metric-val" id="h-daily">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Proyeksi Saldo saat Gajian</div><div class="metric-val" id="h-proj">Rp 0</div></div>
+        </div>
+        <div class="card">
+          <b>Grafik Perubahan Saldo (Riwayat Check-in)</b>
+          <canvas id="healthChart" style="margin-top:12px; max-height:280px;"></canvas>
+        </div>
+        <div class="card table-wrap">
+          <h3 style="margin-top:0;">Riwayat Snapshot Check-in</h3>
+          <table><thead><tr><th>Tanggal</th><th>Saldo Aktual</th><th>Saldo Proyeksi</th><th>Estimasi Pengeluaran</th></tr></thead><tbody id="ci-history-tbody"></tbody></table>
         </div>
       </section>
     </main>
@@ -242,48 +282,47 @@
 
   <script>
     const API = 'https://personal-finance-dashboard-five-gold.vercel.app';
-    let USERNAME = localStorage.getItem('fh_user');
-    let DB = { accounts: [], transactions: [], assets: [], goals: [] };
-    let cfChart = null, asChart = null;
+    let USERNAME = localStorage.getItem('sg_user');
+    let DATA = null;
+    let healthChartObj = null;
 
     const rp = v => 'Rp ' + Math.round(Number(v || 0)).toLocaleString('id-ID');
-    const today = () => new Date().toISOString().split('T')[0];
 
     // ================= AUTH =================
-    function switchAuthTab(tab, btn) {
+    function switchAuth(tab, btn) {
       document.querySelectorAll('#auth-view .tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      ['login','reg','demo'].forEach(t => document.getElementById('auth-'+t).classList.toggle('hidden', t !== tab));
+      document.getElementById('auth-login').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('auth-reg').classList.toggle('hidden', tab !== 'reg');
       document.getElementById('auth-msg').innerText = '';
     }
 
     async function doLogin() {
       const u = document.getElementById('log-u').value, p = document.getElementById('log-p').value;
       const res = await fetch(`${API}/api/login`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:u, password:p}) });
-      const data = await res.json();
-      if (!res.ok) return document.getElementById('auth-msg').innerText = data.detail || 'Gagal login';
-      USERNAME = data.username; localStorage.setItem('fh_user', USERNAME); initApp();
+      const d = await res.json();
+      if (!res.ok) return document.getElementById('auth-msg').innerText = d.detail || 'Gagal login';
+      USERNAME = d.username; localStorage.setItem('sg_user', USERNAME); loadDashboard();
     }
 
     async function doRegister() {
       const u = document.getElementById('reg-u').value, p = document.getElementById('reg-p').value;
       const res = await fetch(`${API}/api/register`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:u, password:p}) });
-      const data = await res.json();
+      const d = await res.json();
       document.getElementById('auth-msg').style.color = res.ok ? '#16a34a' : '#dc2626';
-      document.getElementById('auth-msg').innerText = data.message || data.detail;
+      document.getElementById('auth-msg').innerText = d.message || d.detail;
     }
 
-    function doDemo() { USERNAME = 'demo_finance'; localStorage.setItem('fh_user', USERNAME); initApp(); }
-    function doLogout() { localStorage.removeItem('fh_user'); location.reload(); }
+    function doLogout() { localStorage.removeItem('sg_user'); location.reload(); }
 
-    // ================= CORE DATA =================
-    async function initApp() {
+    // ================= LOAD & RENDER =================
+    async function loadDashboard() {
       if (!USERNAME) return;
       document.getElementById('auth-view').classList.add('hidden');
-      const res = await fetch(`${API}/api/data/${USERNAME}`);
-      DB = await res.json();
+      const res = await fetch(`${API}/api/sg/dashboard/${USERNAME}`);
+      DATA = await res.json();
 
-      if (DB.accounts.length === 0) {
+      if (!DATA.is_onboarded) {
         document.getElementById('onboarding-view').classList.remove('hidden');
         document.getElementById('app-view').classList.add('hidden');
         return;
@@ -292,194 +331,187 @@
       document.getElementById('onboarding-view').classList.add('hidden');
       document.getElementById('app-view').classList.remove('hidden');
       document.getElementById('user-display').innerText = USERNAME;
-      document.getElementById('tx-date').value = today();
-      document.getElementById('as-date').value = today();
       renderAll();
     }
 
     function showPage(name, el) {
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
       el.classList.add('active');
-      ['overview','cashflow','assets','goals'].forEach(p => document.getElementById('page-'+p).classList.toggle('hidden', p !== name));
+      ['dashboard','checkin','fixed','goals','health'].forEach(p => document.getElementById('page-'+p).classList.toggle('hidden', p !== name));
     }
 
-    function getLatestAssets() {
-      const sorted = [...DB.assets].sort((a,b) => (a.date + (a.created_at||'')).localeCompare(b.date + (b.created_at||'')));
-      const map = {};
-      sorted.forEach(a => map[a.account] = Number(a.balance));
-      return map;
-    }
-
-    function getLatestGoals() {
-      const map = {};
-      DB.goals.forEach(g => map[g.goal] = g);
-      return Object.values(map);
+    function toggleSettingsModal() {
+      document.getElementById('settings-panel').classList.toggle('hidden');
     }
 
     function renderAll() {
-      const accMap = {};
-      DB.accounts.forEach(a => accMap[a.account_name] = a.account_type);
-      const latestAssets = getLatestAssets();
+      const m = DATA.metrics, s = DATA.settings;
 
-      // Dropdowns
-      const accOpts = DB.accounts.map(a => `<option>${a.account_name}</option>`).join('');
-      document.getElementById('tx-acc').innerHTML = accOpts;
-      document.getElementById('as-acc').innerHTML = accOpts;
+      // 1. Dashboard
+      document.getElementById('d-sts').innerText = rp(m.safe_to_spend);
+      document.getElementById('d-sts-note').innerText = m.is_conservative ? 'Mode konservatif (90%) aktif untuk pengguna baru.' : 'Dihitung dari Dana Operasional ÷ sisa hari gajian.';
+      document.getElementById('d-days').innerText = `${m.days_to_payday} Hari`;
+      document.getElementById('d-total').innerText = rp(m.total_balance);
+      document.getElementById('d-ops').innerText = rp(m.operational_fund);
+      document.getElementById('d-prot').innerText = rp(m.protected_fund);
+      document.getElementById('d-unpaid').innerText = rp(m.unpaid_fixed_expenses);
 
-      // 1. OVERVIEW METRICS
-      let totalA = 0, liquid = 0, invest = 0, comm = 0, rec = 0;
-      Object.entries(latestAssets).forEach(([acc, bal]) => {
-        totalA += bal;
-        const t = accMap[acc] || 'Liquid Cash';
-        if (t === 'Liquid Cash') liquid += bal;
-        else if (t === 'Investment') invest += bal;
-        else if (t === 'Commodity') comm += bal;
-        else if (t === 'Receivable') rec += bal;
-      });
+      const hb = document.getElementById('d-health-badge');
+      hb.innerText = m.health_status;
+      hb.className = 'badge ' + (m.health_status.includes('Sehat') ? 'badge-green' : m.health_status.includes('Waspada') ? 'badge-yellow' : 'badge-red');
 
-      const monthly = {};
-      let totInc = 0, totExp = 0;
-      DB.transactions.forEach(t => {
-        const m = t.date.slice(0, 7);
-        if (!monthly[m]) monthly[m] = { Income: 0, Expense: 0 };
-        monthly[m][t.type] += Number(t.amount);
-        if (t.type === 'Income') totInc += Number(t.amount); else totExp += Number(t.amount);
-      });
+      // Settings fields
+      document.getElementById('set-salary').value = s.salary_amount;
+      document.getElementById('set-payday').value = s.payday_day;
+      document.getElementById('set-protected').value = s.protected_fund;
+      document.getElementById('set-interval').value = s.checkin_interval;
 
-      const months = Object.keys(monthly).sort();
-      const lastM = months[months.length - 1] || today().slice(0,7);
-      const lastSav = monthly[lastM] ? monthly[lastM].Income - monthly[lastM].Expense : 0;
+      // Accounts table
+      document.getElementById('d-acc-tbody').innerHTML = DATA.accounts.map(a => `
+        <tr><td><b>${a.account_name}</b></td><td>${rp(a.balance)}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="delAccount(${a.id})">Hapus</button></td></tr>`).join('');
 
-      document.getElementById('m-networth').innerText = rp(totalA);
-      document.getElementById('m-liquid').innerText = rp(liquid);
-      document.getElementById('m-invest').innerText = rp(invest + comm);
-      document.getElementById('m-saving-lbl').innerText = `Saving (${lastM})`;
-      document.getElementById('m-saving').innerText = rp(lastSav);
+      // 2. Check-in form
+      document.getElementById('ci-accounts-list').innerHTML = DATA.accounts.map(a => `
+        <div style="margin-bottom:10px;">
+          <label>${a.account_name} (Sebelumnya: ${rp(a.balance)})</label>
+          <input type="number" class="ci-acc-input" data-id="${a.id}" data-name="${a.account_name}" value="${a.balance}">
+        </div>`).join('');
 
-      const netCF = totInc - totExp, gain = totalA - netCF;
-      document.getElementById('m-netcf').innerText = rp(netCF);
-      document.getElementById('m-phys').innerText = rp(totalA);
-      document.getElementById('m-gain').innerText = rp(gain);
-      const ga = document.getElementById('gain-alert');
-      if (gain > 0) { ga.className = 'alert alert-success'; ga.innerText = '🚀 Aset Anda Bertumbuh! Ada capital gain, bunga, atau apresiasi nilai aset.'; }
-      else if (gain < 0) { ga.className = 'alert alert-warn'; ga.innerText = '📉 Aset Menyusut/Bocor! Nilai fisik lebih rendah dari modal bersih.'; }
-      else { ga.className = 'alert alert-info'; ga.innerText = '⚖️ Nilai Aset Stagnan.'; }
+      // 3. Fixed Expenses
+      document.getElementById('fx-tbody').innerHTML = DATA.fixed_expenses.map(f => `
+        <tr>
+          <td><b>${f.name}</b></td>
+          <td>Tgl ${f.due_day}</td>
+          <td>${rp(f.amount)}</td>
+          <td><span class="badge ${f.status==='paid'?'badge-green':'badge-red'}">${f.status.toUpperCase()}</span></td>
+          <td style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="toggleFixed(${f.id})">${f.status==='paid'?'Set Unpaid':'Tandai Paid'}</button>
+            <button class="btn btn-sm btn-danger" onclick="delFixed(${f.id})">✕</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">Belum ada pengeluaran tetap.</td></tr>';
 
-      // CHARTS
-      if (cfChart) cfChart.destroy();
-      cfChart = new Chart(document.getElementById('cashflowChart'), {
-        type: 'bar',
-        data: {
-          labels: months,
-          datasets: [
-            { label: 'Income', data: months.map(m => monthly[m].Income), backgroundColor: '#88d8b0' },
-            { label: 'Expense', data: months.map(m => monthly[m].Expense), backgroundColor: '#ffb6b9' },
-            { label: 'Saving', data: months.map(m => monthly[m].Income - monthly[m].Expense), backgroundColor: '#8ecae6' }
-          ]
-        }
-      });
-
-      if (asChart) asChart.destroy();
-      asChart = new Chart(document.getElementById('assetChart'), {
-        type: 'doughnut',
-        data: {
-          labels: ['Liquid Cash', 'Investment', 'Commodity', 'Receivable'],
-          datasets: [{ data: [liquid, invest, comm, rec], backgroundColor: ['#8ecae6', '#88d8b0', '#ffcc5c', '#d2b5e5'] }]
-        }
-      });
-
-      // 2. CASHFLOW TABLE
-      const sortedTx = [...DB.transactions].sort((a,b) => b.date.localeCompare(a.date));
-      document.getElementById('tx-tbody').innerHTML = sortedTx.map(t => `
-        <tr><td>${t.date}</td><td>${t.type}</td><td>${t.account}</td><td>${t.note}</td><td>${rp(t.amount)}</td>
-        <td><button class="btn btn-danger" onclick="delTx(${t.id})">Hapus</button></td></tr>`).join('');
-
-      // 3. ASSETS TABLE
-      document.getElementById('as-latest-tbody').innerHTML = Object.entries(latestAssets).map(([acc, bal]) => `
-        <tr><td><b>${acc}</b></td><td>${accMap[acc]||'Lainnya'}</td><td>${rp(bal)}</td></tr>`).join('');
-
-      // 4. GOALS
-      const latestGoals = getLatestGoals();
-      const totAlloc = latestGoals.filter(g => g.unit === 'Rp').reduce((s,g) => s + Number(g.current), 0);
-      document.getElementById('g-avail').innerText = rp(totalA);
-      document.getElementById('g-alloc').innerText = rp(totAlloc);
-      document.getElementById('g-unalloc').innerText = rp(totalA - totAlloc);
-
-      document.getElementById('goals-grid').innerHTML = latestGoals.map(g => {
-        const pct = Math.min(Math.max(g.target > 0 ? (g.current / g.target) * 100 : 0, 0), 100);
-        const curStr = g.unit === 'Gram' ? `${g.current} gr` : rp(g.current);
-        const tgtStr = g.unit === 'Gram' ? `${g.target} gr` : rp(g.target);
+      // 4. Goals
+      document.getElementById('goals-grid').innerHTML = DATA.goals.map(g => {
+        const pct = Math.min(100, Math.max(0, g.target_amount > 0 ? (g.current_amount / g.target_amount) * 100 : 0));
         return `<div class="card">
-          <div style="display:flex; justify-content:space-between;"><b>${g.goal}</b><button class="btn btn-danger" onclick="delGoal('${g.goal}')">✕</button></div>
-          <div style="font-size:1.6rem; font-weight:800; color:var(--accent); margin-top:4px;">${pct.toFixed(1)}%</div>
+          <div class="row-between"><b>${g.name}</b><button class="btn btn-sm btn-danger" onclick="delGoal(${g.id})">✕</button></div>
+          <div style="font-size:1.5rem; font-weight:800; color:var(--accent); margin-top:4px;">${pct.toFixed(1)}%</div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-          <div style="font-size:0.85rem; color:var(--muted);">${curStr} / ${tgtStr}</div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">${rp(g.current_amount)} / ${rp(g.target_amount)} ${g.deadline ? '• ' + g.deadline : ''}</div>
+          <div style="display:flex; gap:6px;">
+            <input type="number" id="g-upd-${g.id}" value="${g.current_amount}" style="margin:0; padding:6px;">
+            <button class="btn btn-sm btn-primary" onclick="updateGoal(${g.id})">Update</button>
+          </div>
         </div>`;
       }).join('');
 
-      document.getElementById('sim-goal').innerHTML = latestGoals.map(g => `<option value="${g.goal}">${g.goal}</option>`).join('');
-      runSimulation();
+      // 5. Financial Health
+      document.getElementById('h-status').innerText = m.health_status;
+      document.getElementById('h-daily').innerText = rp(m.daily_est_spending);
+      document.getElementById('h-proj').innerText = rp(m.projected_end_balance);
+
+      const cis = [...DATA.checkins].reverse();
+      document.getElementById('ci-history-tbody').innerHTML = DATA.checkins.map(c => `
+        <tr><td>${c.checkin_date}</td><td><b>${rp(c.total_balance)}</b></td><td>${rp(c.expected_balance)}</td><td>${rp(c.estimated_spending)}</td></tr>`
+      ).join('') || '<tr><td colspan="4" style="color:var(--muted);">Belum ada riwayat check-in.</td></tr>';
+
+      if (healthChartObj) healthChartObj.destroy();
+      healthChartObj = new Chart(document.getElementById('healthChart'), {
+        type: 'line',
+        data: {
+          labels: cis.map(c => c.checkin_date),
+          datasets: [{ label: 'Total Saldo (Rp)', data: cis.map(c => c.total_balance), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.3 }]
+        }
+      });
     }
 
-    function runSimulation() {
-      const name = document.getElementById('sim-goal').value;
-      const save = Number(document.getElementById('sim-save').value);
-      const g = getLatestGoals().find(x => x.goal === name);
-      const el = document.getElementById('sim-result');
-      if (!g) return;
-      const sisa = Number(g.target) - Number(g.current);
-      if (sisa <= 0) return el.innerText = '🎉 Target ini sudah tercapai!';
-      if (save <= 0) return el.innerText = `Sisa: ${g.unit === 'Gram' ? sisa+' gr' : rp(sisa)}. Masukkan tabungan/bulan.`;
-      const months = Math.ceil(sisa / save);
-      const d = new Date(); d.setMonth(d.getMonth() + months);
-      el.innerHTML = `Butuh sekitar <b>${months} bulan</b>. Estimasi tercapai: <b>${d.toLocaleDateString('id-ID', {month:'long', year:'numeric'})}</b>`;
-    }
-
-    // ================= CRUD ACTIONS =================
-    async function addAccount(nameId, typeId) {
-      const account_name = document.getElementById(nameId).value.trim();
-      const account_type = document.getElementById(typeId).value;
-      if (!account_name) return;
-      await fetch(`${API}/api/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:USERNAME, account_name, account_type}) });
-      document.getElementById(nameId).value = '';
-      initApp();
-    }
-
-    async function addTransaction() {
-      const amount = Number(document.getElementById('tx-amt').value);
-      if (amount <= 0) return;
-      await fetch(`${API}/api/transactions`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, date: document.getElementById('tx-date').value, type: document.getElementById('tx-type').value,
-        account: document.getElementById('tx-acc').value, note: document.getElementById('tx-note').value, amount
+    // ================= ACTIONS =================
+    async function submitOnboarding() {
+      const accName = document.getElementById('ob-acc-name').value.trim();
+      const accBal = Number(document.getElementById('ob-acc-bal').value || 0);
+      if (!accName) return alert('Isi nama rekening dulu.');
+      await fetch(`${API}/api/sg/settings`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        username: USERNAME, salary_amount: Number(document.getElementById('ob-salary').value||0),
+        payday_day: Number(document.getElementById('ob-payday').value||25),
+        protected_fund: Number(document.getElementById('ob-protected').value||0),
+        checkin_interval: Number(document.getElementById('ob-interval').value||10)
       })});
-      document.getElementById('tx-amt').value = '';
-      initApp();
-    }
-
-    async function delTx(id) { await fetch(`${API}/api/transactions/${id}`, { method:'DELETE' }); initApp(); }
-
-    async function addAsset() {
-      const balance = Number(document.getElementById('as-bal').value);
-      await fetch(`${API}/api/assets`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, date: document.getElementById('as-date').value, account: document.getElementById('as-acc').value, balance
+      await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        username: USERNAME, account_name: accName, balance: accBal
       })});
-      document.getElementById('as-bal').value = '';
-      initApp();
+      loadDashboard();
     }
 
-    async function saveGoal() {
-      const goal = document.getElementById('g-name').value.trim(), target = Number(document.getElementById('g-target').value), current = Number(document.getElementById('g-curr').value);
-      if (!goal || target <= 0) return;
-      await fetch(`${API}/api/goals`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, goal, target, current, unit: document.getElementById('g-unit').value
+    async function saveSettings() {
+      await fetch(`${API}/api/sg/settings`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        username: USERNAME, salary_amount: Number(document.getElementById('set-salary').value||0),
+        payday_day: Number(document.getElementById('set-payday').value||25),
+        protected_fund: Number(document.getElementById('set-protected').value||0),
+        checkin_interval: Number(document.getElementById('set-interval').value||10)
       })});
-      initApp();
+      toggleSettingsModal(); loadDashboard();
     }
 
-    async function delGoal(name) { await fetch(`${API}/api/goals/${USERNAME}/${encodeURIComponent(name)}`, { method:'DELETE' }); initApp(); }
+    async function startNewCycle() {
+      if (!confirm('Reset semua tagihan bulanan menjadi Unpaid untuk siklus gajian baru?')) return;
+      await fetch(`${API}/api/sg/new-cycle/${USERNAME}`, { method:'POST' });
+      loadDashboard();
+    }
 
-    // INIT & PWA
-    if (USERNAME) initApp();
+    async function addAccount() {
+      const name = document.getElementById('new-acc-name').value.trim();
+      const bal = Number(document.getElementById('new-acc-bal').value || 0);
+      if (!name) return;
+      await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:USERNAME, account_name:name, balance:bal}) });
+      document.getElementById('new-acc-name').value = ''; document.getElementById('new-acc-bal').value = '';
+      loadDashboard();
+    }
+
+    async function delAccount(id) { await fetch(`${API}/api/sg/accounts/${id}`, { method:'DELETE' }); loadDashboard(); }
+
+    async function submitCheckin() {
+      const inputs = document.querySelectorAll('.ci-acc-input');
+      const accounts = Array.from(inputs).map(el => ({ id: Number(el.dataset.id), account_name: el.dataset.name, balance: Number(el.value || 0) }));
+      await fetch(`${API}/api/sg/checkin`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        username: USERNAME, accounts,
+        known_income: Number(document.getElementById('ci-income').value || 0),
+        known_expenses: Number(document.getElementById('ci-expense').value || 0)
+      })});
+      document.getElementById('ci-income').value = 0; document.getElementById('ci-expense').value = 0;
+      alert('Check-in saldo berhasil disimpan!');
+      loadDashboard();
+    }
+
+    async function addFixed() {
+      const name = document.getElementById('fx-name').value.trim(), amount = Number(document.getElementById('fx-amt').value || 0), due_day = Number(document.getElementById('fx-due').value || 1);
+      if (!name || amount <= 0) return;
+      await fetch(`${API}/api/sg/fixed-expenses`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:USERNAME, name, amount, due_day}) });
+      document.getElementById('fx-name').value = ''; document.getElementById('fx-amt').value = '';
+      loadDashboard();
+    }
+
+    async function toggleFixed(id) { await fetch(`${API}/api/sg/fixed-expenses/${id}/toggle`, { method:'PATCH' }); loadDashboard(); }
+    async function delFixed(id) { await fetch(`${API}/api/sg/fixed-expenses/${id}`, { method:'DELETE' }); loadDashboard(); }
+
+    async function addGoal() {
+      const name = document.getElementById('g-name').value.trim(), target_amount = Number(document.getElementById('g-target').value || 0), current_amount = Number(document.getElementById('g-curr').value || 0), deadline = document.getElementById('g-dead').value || null;
+      if (!name || target_amount <= 0) return;
+      await fetch(`${API}/api/sg/goals`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:USERNAME, name, target_amount, current_amount, deadline}) });
+      document.getElementById('g-name').value = ''; document.getElementById('g-target').value = '';
+      loadDashboard();
+    }
+
+    async function updateGoal(id) {
+      const current_amount = Number(document.getElementById('g-upd-'+id).value || 0);
+      await fetch(`${API}/api/sg/goals/${id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({current_amount}) });
+      loadDashboard();
+    }
+
+    async function delGoal(id) { await fetch(`${API}/api/sg/goals/${id}`, { method:'DELETE' }); loadDashboard(); }
+
+    // INIT
+    if (USERNAME) loadDashboard();
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
   </script>
 </body>

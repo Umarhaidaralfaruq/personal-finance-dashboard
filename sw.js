@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-hub-v1';
+const CACHE_NAME = 'sisagaji-pwa-v1';
 const urlsToCache = [
   './index.html',
   './SisaGaji.png'

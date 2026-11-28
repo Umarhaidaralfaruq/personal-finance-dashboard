@@ -88,8 +88,8 @@
       }
       .sidebar-header, .logout-desktop { display: none; }
       .nav-item {
-        flex: 1; flex-direction: column; justify-content: center;
-        font-size: 0.68rem; padding: 6px 2px; margin: 0; gap: 3px;
+        flex: 1; min-width: 0; flex-direction: column; justify-content: center;
+        font-size: 0.65rem; padding: 6px 2px; margin: 0; gap: 2px;
         text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .main-content { margin-left: 0; width: 100%; max-width: 100%; padding: 16px 14px 92px 14px; }
@@ -192,7 +192,7 @@
         <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">User: <b id="user-display"></b></div>
       </div>
       <div class="nav-item active" onclick="showPage('dashboard', this)"><span>📊</span>Dashboard</div>
-      <div class="nav-item" onclick="showPage('checkin', this)"><span>🔄</span>Check-in & Aset</div>
+      <div class="nav-item" onclick="showPage('checkin', this)"><span>🔄</span>Check-in</div>
       <div class="nav-item" onclick="showPage('fixed', this)"><span>🧾</span>Tagihan</div>
       <div class="nav-item" onclick="showPage('goals', this)"><span>🎯</span>Goal</div>
       <div class="nav-item" onclick="showPage('health', this)"><span>❤️</span>Health</div>

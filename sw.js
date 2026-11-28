@@ -1,7 +1,7 @@
-const CACHE_NAME = 'sisagaji-pwa-v2';
+const CACHE_NAME = 'sisagaji-pwa-v3';
 const urlsToCache = [
   './index.html',
-  './SisaGaji.png'
+  './icon.png'
 ];
 
 self.addEventListener('install', e => {

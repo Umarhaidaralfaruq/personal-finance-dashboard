@@ -1,14 +1,13 @@
 import os
 import calendar
+import hashlib
 from datetime import date, datetime
 from typing import List, Optional
 import bcrypt
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from supabase import create_client, Client
-import hashlib
-from fastapi import FastAPI, HTTPException, Header
 
 app = FastAPI(title="SisaGaji API")
 
@@ -23,6 +22,7 @@ app.add_middleware(
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
 ADMIN_EMAIL = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
 
 def get_admin_token() -> str:
@@ -50,7 +50,9 @@ class SettingsRequest(BaseModel):
 class AccountRequest(BaseModel):
     username: str
     account_name: str
+    account_type: str = "Liquid Cash"
     balance: float
+    cost_basis: Optional[float] = None
 
 class FixedExpenseRequest(BaseModel):
     username: str
@@ -73,6 +75,7 @@ class AccountBalanceUpdate(BaseModel):
     id: int
     account_name: str
     balance: float
+    topup: float = 0
 
 class CheckinRequest(BaseModel):
     username: str
@@ -143,24 +146,35 @@ def get_dashboard(username: str):
         "username": username, "salary_amount": 0, "payday_day": 25, "protected_fund": 0, "checkin_interval": 10
     }
 
-    total_balance = sum(float(a["balance"]) for a in accounts)
+    liquid_balance = sum(float(a["balance"]) for a in accounts if (a.get("account_type") or "Liquid Cash") == "Liquid Cash")
+    invest_balance = sum(float(a["balance"]) for a in accounts if a.get("account_type") in ("Investment", "Commodity"))
+    receivable_balance = sum(float(a["balance"]) for a in accounts if a.get("account_type") == "Receivable")
+    debt_balance = sum(float(a["balance"]) for a in accounts if a.get("account_type") == "Debt (Utang)")
+
+    non_liquid_balance = invest_balance + receivable_balance
+    total_balance = liquid_balance + non_liquid_balance - debt_balance
+
+    invest_cost_basis = sum(
+        float(a.get("cost_basis") if a.get("cost_basis") is not None else a["balance"])
+        for a in accounts if a.get("account_type") in ("Investment", "Commodity")
+    )
+    total_market_gain = invest_balance - invest_cost_basis
+
     protected_fund = float(settings["protected_fund"])
-    # Hanya tagihan 'unpaid' yang dikurangi agar tidak hitung ganda
     unpaid_fixed = sum(float(f["amount"]) for f in fixed_expenses if f["status"] == "unpaid")
     goal_reserve = sum(float(g["current_amount"]) for g in goals)
 
-    operational_fund = total_balance - protected_fund - unpaid_fixed - goal_reserve
+    # Dana operasional murni dari Liquid Cash
+    operational_fund = liquid_balance - protected_fund - unpaid_fixed - goal_reserve
     days_to_payday = calc_days_to_payday(int(settings["payday_day"]))
 
-    # Safe to Spend harian (batas konservatif 90% jika pengguna baru / < 2 check-in)
     is_conservative = len(checkins) < 2
     raw_daily = max(0.0, operational_fund / days_to_payday)
     safe_to_spend = raw_daily * 0.9 if is_conservative else raw_daily
 
-    # Evaluasi Financial Health dari check-in terakhir
     health_status = "Baru Mulai"
     daily_est_spending = 0.0
-    projected_end_balance = total_balance - unpaid_fixed
+    projected_end_balance = liquid_balance - unpaid_fixed
 
     if len(checkins) >= 2:
         latest = checkins[0]
@@ -170,7 +184,7 @@ def get_dashboard(username: str):
         days_elapsed = max(1, (d1 - d0).days)
         est_spend = float(latest["estimated_spending"])
         daily_est_spending = max(0.0, est_spend / days_elapsed)
-        projected_end_balance = total_balance - (daily_est_spending * days_to_payday) - unpaid_fixed
+        projected_end_balance = liquid_balance - (daily_est_spending * days_to_payday) - unpaid_fixed
 
         if operational_fund < 0:
             health_status = "Kritis (Defisit)"
@@ -194,6 +208,13 @@ def get_dashboard(username: str):
         "checkins": checkins,
         "metrics": {
             "total_balance": total_balance,
+            "liquid_balance": liquid_balance,
+            "invest_balance": invest_balance,
+            "receivable_balance": receivable_balance,
+            "debt_balance": debt_balance,
+            "non_liquid_balance": non_liquid_balance,
+            "invest_cost_basis": invest_cost_basis,
+            "total_market_gain": total_market_gain,
             "protected_fund": protected_fund,
             "unpaid_fixed_expenses": unpaid_fixed,
             "goal_reserve": goal_reserve,
@@ -215,7 +236,10 @@ def save_settings(req: SettingsRequest):
 
 @app.post("/api/sg/accounts")
 def add_account(req: AccountRequest):
-    supabase.table("sg_accounts").insert(req.dict()).execute()
+    data = req.dict()
+    if data["cost_basis"] is None or data["cost_basis"] == 0:
+        data["cost_basis"] = data["balance"]
+    supabase.table("sg_accounts").insert(data).execute()
     return {"status": "success"}
 
 @app.delete("/api/sg/accounts/{acc_id}")
@@ -262,43 +286,72 @@ def delete_goal(goal_id: int):
 
 @app.post("/api/sg/checkin")
 def submit_checkin(req: CheckinRequest):
-    # Ambil total saldo sebelumnya sebelum di-update
-    prev_accounts = supabase.table("sg_accounts").select("balance").eq("username", req.username).execute().data
-    prev_total = sum(float(a["balance"]) for a in prev_accounts)
+    prev_accounts = supabase.table("sg_accounts").select("id, balance, account_type, cost_basis").eq("username", req.username).execute().data
+    acc_map = {a["id"]: a for a in prev_accounts}
 
-    # Update saldo tiap rekening
-    actual_total = 0.0
+    prev_liquid = sum(float(a["balance"]) for a in prev_accounts if (a.get("account_type") or "Liquid Cash") == "Liquid Cash")
+    prev_invest = sum(float(a["balance"]) for a in prev_accounts if a.get("account_type") in ("Investment", "Commodity"))
+
+    actual_liquid = actual_invest = actual_receivable = actual_debt = 0.0
+    total_inv_transfer = 0.0
     snapshots = []
+
     for acc in req.accounts:
+        old = acc_map.get(acc.id, {})
+        acc_type = old.get("account_type") or "Liquid Cash"
+        old_cost = float(old.get("cost_basis") if old.get("cost_basis") is not None else old.get("balance", 0))
+
+        # Update modal awal (cost_basis) khusus Investment & Commodity
+        new_cost = old_cost + acc.topup if acc_type in ("Investment", "Commodity") else acc.balance
+        if acc_type in ("Investment", "Commodity"):
+            total_inv_transfer += acc.topup
+
         supabase.table("sg_accounts").update({
             "balance": acc.balance,
+            "cost_basis": new_cost,
             "updated_at": datetime.utcnow().isoformat()
         }).eq("id", acc.id).execute()
-        actual_total += acc.balance
-        snapshots.append({"account_name": acc.account_name, "balance": acc.balance})
 
-    expected_balance = prev_total + req.known_income - req.known_expenses
-    estimated_spending = expected_balance - actual_total
+        if acc_type == "Liquid Cash": actual_liquid += acc.balance
+        elif acc_type in ("Investment", "Commodity"): actual_invest += acc.balance
+        elif acc_type == "Receivable": actual_receivable += acc.balance
+        elif acc_type == "Debt (Utang)": actual_debt += acc.balance
+
+        snapshots.append({"account_name": acc.account_name, "account_type": acc_type, "balance": acc.balance, "cost_basis": new_cost})
+
+    actual_non_liquid = actual_invest + actual_receivable
+    actual_net_worth = actual_liquid + actual_non_liquid - actual_debt
+
+    # 1. Jalur Belanja Harian (khusus Liquid Cash)
+    expected_liquid = prev_liquid + req.known_income - req.known_expenses - total_inv_transfer
+    estimated_spending = expected_liquid - actual_liquid
+
+    # 2. Jalur Pertumbuhan / Penyusutan Pasar (khusus Invest & Commodity)
+    expected_invest = prev_invest + total_inv_transfer
+    market_gain_loss = actual_invest - expected_invest
 
     supabase.table("sg_checkins").insert({
         "username": req.username,
         "checkin_date": date.today().isoformat(),
-        "total_balance": actual_total,
-        "expected_balance": expected_balance,
+        "total_balance": actual_net_worth,
+        "liquid_balance": actual_liquid,
+        "non_liquid_balance": actual_non_liquid,
+        "expected_balance": expected_liquid,
         "estimated_spending": estimated_spending,
+        "investment_transfer": total_inv_transfer,
+        "market_gain_loss": market_gain_loss,
         "account_snapshots": snapshots
     }).execute()
 
     return {
         "status": "success",
-        "actual_balance": actual_total,
-        "expected_balance": expected_balance,
-        "estimated_spending": estimated_spending
+        "net_worth": actual_net_worth,
+        "estimated_spending": estimated_spending,
+        "market_gain_loss": market_gain_loss
     }
 
 @app.post("/api/sg/new-cycle/{username}")
 def start_new_cycle(username: str):
-    # Reset semua pengeluaran tetap menjadi 'unpaid' untuk siklus gajian baru
     supabase.table("sg_fixed_expenses").update({"status": "unpaid"}).eq("username", username).execute()
     return {"status": "success", "message": "Siklus gajian baru dimulai, semua tagihan di-reset ke unpaid."}
 
@@ -308,7 +361,7 @@ def admin_list_users(x_admin_token: Optional[str] = Header(None)):
     verify_admin(x_admin_token)
     users = supabase.table("users").select("username").execute().data
     settings = supabase.table("sg_settings").select("username").execute().data
-    accounts = supabase.table("sg_accounts").select("username, balance").execute().data
+    accounts = supabase.table("sg_accounts").select("username, balance, account_type").execute().data
     checkins = supabase.table("sg_checkins").select("username").execute().data
 
     onboarded_set = {s["username"] for s in settings}
@@ -317,12 +370,13 @@ def admin_list_users(x_admin_token: Optional[str] = Header(None)):
         uname = u["username"]
         u_accs = [a for a in accounts if a["username"] == uname]
         u_cis = [c for c in checkins if c["username"] == uname]
+        net_worth = sum(-float(a["balance"]) if a.get("account_type") == "Debt (Utang)" else float(a["balance"]) for a in u_accs)
         result.append({
             "username": uname,
             "is_admin": uname == ADMIN_EMAIL,
             "is_onboarded": uname in onboarded_set and len(u_accs) > 0,
             "accounts_count": len(u_accs),
-            "total_balance": sum(float(a["balance"]) for a in u_accs),
+            "total_balance": net_worth,
             "checkins_count": len(u_cis)
         })
     return {"total_users": len(result), "users": result}
@@ -334,7 +388,6 @@ def admin_delete_user(target_username: str, x_admin_token: Optional[str] = Heade
     if target == ADMIN_EMAIL:
         raise HTTPException(status_code=400, detail="Tidak bisa menghapus akun admin sendiri.")
 
-    # Hapus bersih seluruh data user di semua tabel
     for tbl in ["sg_checkins", "sg_goals", "sg_fixed_expenses", "sg_accounts", "sg_settings", "users"]:
         supabase.table(tbl).delete().eq("username", target).execute()
 

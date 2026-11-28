@@ -51,8 +51,8 @@
     .badge-red { background: #fee2e2; color: #991b1b; }
     .badge-blue { background: #dbeafe; color: #1e40af; }
 
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     .metric { background: #fff; border: 1px solid var(--border); padding: 16px; border-radius: 12px; }
     .metric-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
@@ -92,12 +92,12 @@
         <button class="tab-btn" onclick="switchAuth('reg', this)">📝 Daftar</button>
       </div>
       <div id="auth-login">
-        <label>Username</label><input id="log-u" placeholder="Username">
+        <label>Username / Email</label><input id="log-u" placeholder="Username atau Email">
         <label>Password</label><input id="log-p" type="password" placeholder="Password">
         <button class="btn btn-primary" onclick="doLogin()">Masuk</button>
       </div>
       <div id="auth-reg" class="hidden">
-        <label>Username Baru</label><input id="reg-u" placeholder="Pilih username">
+        <label>Username / Email Baru</label><input id="reg-u" placeholder="Pilih username atau email">
         <label>Password Baru</label><input id="reg-p" type="password" placeholder="Buat password">
         <button class="btn btn-primary" onclick="doRegister()">Buat Akun</button>
       </div>
@@ -109,10 +109,10 @@
   <div id="onboarding-view" class="center-box hidden">
     <div class="brand">
       <h2 style="margin:0;">Setup Awal Sisa<span>Gaji</span></h2>
-      <p style="color:var(--muted); font-size:0.9rem;">Isi data dasar untuk menghitung Safe to Spend harianmu.</p>
+      <p style="color:var(--muted); font-size:0.9rem;">Isi data rekening likuid utama untuk menghitung Safe to Spend harianmu.</p>
     </div>
     <div class="card">
-      <label>Nama Rekening Pertama (Misal: BCA / Mandiri / Dompet)</label>
+      <label>Nama Rekening Utama (Misal: BCA / Mandiri / Dompet)</label>
       <input id="ob-acc-name" placeholder="BCA">
       <label>Saldo Rekening Saat Ini (Rp)</label>
       <input id="ob-acc-bal" type="number" placeholder="5000000">
@@ -154,7 +154,7 @@
         <div class="row-between" style="margin-bottom:16px;">
           <div>
             <h1 style="margin:0; font-size:1.7rem;">Dashboard</h1>
-            <div style="color:var(--muted); font-size:0.88rem;">Ringkasan alokasi & batas belanja harian.</div>
+            <div style="color:var(--muted); font-size:0.88rem;">Ringkasan kekayaan, alokasi & batas belanja harian.</div>
           </div>
           <div style="display:flex; gap:8px;">
             <button class="btn btn-sm" onclick="toggleSettingsModal()">⚙️ Pengaturan</button>
@@ -176,13 +176,22 @@
         </div>
 
         <div class="grid-4">
-          <div class="metric"><div class="metric-label">Total Saldo</div><div class="metric-val" id="d-total">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Total Net Worth</div><div class="metric-val" id="d-total">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Liquid Cash</div><div class="metric-val" id="d-liquid">Rp 0</div></div>
+          <div class="metric">
+            <div class="metric-label">Invest & Non-Likuid</div>
+            <div class="metric-val" id="d-nonliquid">Rp 0</div>
+            <div id="d-gain-lbl" style="font-size:0.76rem; font-weight:700; margin-top:4px;"></div>
+          </div>
           <div class="metric"><div class="metric-label">Dana Operasional</div><div class="metric-val" id="d-ops" style="color:var(--accent);">Rp 0</div></div>
+        </div>
+
+        <div class="grid-2">
           <div class="metric"><div class="metric-label">Dana Terlindungi</div><div class="metric-val" id="d-prot">Rp 0</div></div>
           <div class="metric"><div class="metric-label">Tagihan Belum Lunas</div><div class="metric-val" id="d-unpaid" style="color:var(--red);">Rp 0</div></div>
         </div>
 
-        <!-- PANEL PENGATURAN & SIKLUS BARU (TOGGLE) -->
+        <!-- PANEL PENGATURAN & SIKLUS BARU -->
         <div id="settings-panel" class="card hidden">
           <h3 style="margin-top:0;">⚙️ Pengaturan Gaji, Tanggal Gajian & Alokasi</h3>
           <div class="grid-2" style="margin-bottom:0;">
@@ -199,14 +208,21 @@
 
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
-            <h3 style="margin:0;">🏦 Daftar Rekening</h3>
+            <h3 style="margin:0;">🏦 Daftar Rekening & Aset</h3>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Rekening</th><th>Saldo</th><th>Aksi</th></tr></thead><tbody id="d-acc-tbody"></tbody></table>
+            <table>
+              <thead><tr><th>Rekening</th><th>Kategori</th><th>Saldo Saat Ini</th><th>Modal Awal</th><th>Aksi</th></tr></thead>
+              <tbody id="d-acc-tbody"></tbody>
+            </table>
           </div>
-          <div style="display:flex; gap:8px; margin-top:14px;">
-            <input id="new-acc-name" placeholder="Nama rekening baru" style="margin:0;">
-            <input id="new-acc-bal" type="number" placeholder="Saldo awal" style="margin:0;">
+          <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+            <input id="new-acc-name" placeholder="Nama rekening (Misal: Bibit)" style="margin:0; flex:1; min-width:140px;">
+            <select id="new-acc-type" style="margin:0; flex:1; min-width:130px;">
+              <option>Liquid Cash</option><option>Investment</option><option>Commodity</option><option>Receivable</option><option>Debt (Utang)</option>
+            </select>
+            <input id="new-acc-bal" type="number" placeholder="Saldo sekarang" style="margin:0; flex:1; min-width:120px;">
+            <input id="new-acc-cost" type="number" placeholder="Modal awal (opsional)" style="margin:0; flex:1; min-width:140px;">
             <button class="btn btn-primary btn-sm" onclick="addAccount()">+ Tambah</button>
           </div>
         </div>
@@ -215,11 +231,11 @@
       <!-- 2. CHECK-IN SALDO -->
       <section id="page-checkin" class="hidden">
         <h1 style="margin:0 0 6px; font-size:1.7rem;">Check-in Saldo</h1>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Update saldo aktual tiap rekening tanpa perlu catat transaksi harian.</p>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Update saldo tiap rekening. Untuk investasi/emas, isi Top-up (+) atau Tarik (-) jika ada perpindahan dana dari/ke bank.</p>
         <div class="card">
           <h3 style="margin-top:0;">Update Saldo Rekening Saat Ini</h3>
           <div id="ci-accounts-list"></div>
-          <div class="grid-2" style="margin-top:12px;">
+          <div class="grid-2" style="margin-top:14px;">
             <div><label>Pemasukan Tambahan / Gaji Masuk (Opsional)</label><input type="number" id="ci-income" value="0"></div>
             <div><label>Tagihan Besar yg Baru Dibayar (Opsional)</label><input type="number" id="ci-expense" value="0"></div>
           </div>
@@ -265,19 +281,23 @@
       <!-- 5. FINANCIAL HEALTH -->
       <section id="page-health" class="hidden">
         <h1 style="margin:0 0 6px; font-size:1.7rem;">Financial Health</h1>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Evaluasi laju pengeluaran estimasi berdasarkan riwayat check-in saldo.</p>
-        <div class="grid-3">
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Evaluasi laju pengeluaran harian (Liquid Cash) dan performa investasi secara terpisah.</p>
+        <div class="grid-4">
           <div class="metric"><div class="metric-label">Status Kesehatan</div><div class="metric-val" id="h-status">-</div></div>
-          <div class="metric"><div class="metric-label">Laju Pengeluaran / Hari</div><div class="metric-val" id="h-daily">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Proyeksi Saldo saat Gajian</div><div class="metric-val" id="h-proj">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Laju Belanja / Hari</div><div class="metric-val" id="h-daily">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Proyeksi Liquid saat Gajian</div><div class="metric-val" id="h-proj">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Total Market Gain/Loss</div><div class="metric-val" id="h-gain">Rp 0</div></div>
         </div>
         <div class="card">
-          <b>Grafik Perubahan Saldo (Riwayat Check-in)</b>
+          <b>Grafik Perubahan Net Worth (Riwayat Check-in)</b>
           <canvas id="healthChart" style="margin-top:12px; max-height:280px;"></canvas>
         </div>
         <div class="card table-wrap">
           <h3 style="margin-top:0;">Riwayat Snapshot Check-in</h3>
-          <table><thead><tr><th>Tanggal</th><th>Saldo Aktual</th><th>Saldo Proyeksi</th><th>Estimasi Pengeluaran</th></tr></thead><tbody id="ci-history-tbody"></tbody></table>
+          <table>
+            <thead><tr><th>Tanggal</th><th>Net Worth</th><th>Estimasi Belanja</th><th>Market Gain/Loss</th></tr></thead>
+            <tbody id="ci-history-tbody"></tbody>
+          </table>
         </div>
       </section>
 
@@ -296,9 +316,7 @@
         </div>
         <div class="card table-wrap">
           <table>
-            <thead>
-              <tr><th>Username / Email</th><th>Status</th><th>Rekening</th><th>Total Saldo</th><th>Check-in</th><th>Aksi</th></tr>
-            </thead>
+            <thead><tr><th>Username / Email</th><th>Status</th><th>Rekening</th><th>Net Worth</th><th>Check-in</th><th>Aksi</th></tr></thead>
             <tbody id="adm-users-tbody"></tbody>
           </table>
         </div>
@@ -386,33 +404,6 @@
       showPage('admin', document.getElementById('nav-admin'));
     }
 
-    async function loadAdminUsers() {
-      if (!ADMIN_TOKEN) return;
-      const res = await fetch(`${API}/api/admin/users`, { headers: { 'X-Admin-Token': ADMIN_TOKEN } });
-      if (!res.ok) return alert('Gagal memuat data admin.');
-      const d = await res.json();
-      document.getElementById('adm-total-users').innerText = d.total_users;
-      document.getElementById('adm-users-tbody').innerHTML = d.users.map(u => `
-        <tr>
-          <td><b>${u.username}</b> ${u.is_admin ? '<span class="badge badge-blue">ADMIN</span>' : ''}</td>
-          <td><span class="badge ${u.is_onboarded ? 'badge-green' : 'badge-yellow'}">${u.is_onboarded ? 'Aktif' : 'Belum Setup'}</span></td>
-          <td>${u.accounts_count}</td>
-          <td>${rp(u.total_balance)}</td>
-          <td>${u.checkins_count}x</td>
-          <td>${u.is_admin ? '-' : `<button class="btn btn-sm btn-danger" onclick="adminDeleteUser('${u.username}')">Hapus Akun</button>`}</td>
-        </tr>`).join('');
-    }
-
-    async function adminDeleteUser(target) {
-      if (!confirm(`Yakin hapus permanen akun "${target}" beserta semua datanya?`)) return;
-      const res = await fetch(`${API}/api/admin/users/${encodeURIComponent(target)}`, {
-        method: 'DELETE',
-        headers: { 'X-Admin-Token': ADMIN_TOKEN }
-      });
-      if (!res.ok) { const e = await res.json(); return alert(e.detail || 'Gagal menghapus.'); }
-      loadAdminUsers();
-    }
-
     function toggleSettingsModal() {
       document.getElementById('settings-panel').classList.toggle('hidden');
     }
@@ -422,12 +413,19 @@
 
       // 1. Dashboard
       document.getElementById('d-sts').innerText = rp(m.safe_to_spend);
-      document.getElementById('d-sts-note').innerText = m.is_conservative ? 'Mode konservatif (90%) aktif untuk pengguna baru.' : 'Dihitung dari Dana Operasional ÷ sisa hari gajian.';
+      document.getElementById('d-sts-note').innerText = m.is_conservative ? 'Mode konservatif (90%) aktif untuk pengguna baru.' : 'Dihitung dari Dana Operasional (Liquid) ÷ sisa hari gajian.';
       document.getElementById('d-days').innerText = `${m.days_to_payday} Hari`;
       document.getElementById('d-total').innerText = rp(m.total_balance);
+      document.getElementById('d-liquid').innerText = rp(m.liquid_balance);
+      document.getElementById('d-nonliquid').innerText = rp(m.non_liquid_balance);
       document.getElementById('d-ops').innerText = rp(m.operational_fund);
       document.getElementById('d-prot').innerText = rp(m.protected_fund);
       document.getElementById('d-unpaid').innerText = rp(m.unpaid_fixed_expenses);
+
+      const gl = document.getElementById('d-gain-lbl');
+      const gVal = Number(m.total_market_gain || 0);
+      gl.style.color = gVal >= 0 ? 'var(--green)' : 'var(--red)';
+      gl.innerText = `Gain/Loss: ${gVal >= 0 ? '+' : ''}${rp(gVal)}`;
 
       const hb = document.getElementById('d-health-badge');
       hb.innerText = m.health_status;
@@ -440,16 +438,39 @@
       document.getElementById('set-interval').value = s.checkin_interval;
 
       // Accounts table
-      document.getElementById('d-acc-tbody').innerHTML = DATA.accounts.map(a => `
-        <tr><td><b>${a.account_name}</b></td><td>${rp(a.balance)}</td>
-        <td><button class="btn btn-sm btn-danger" onclick="delAccount(${a.id})">Hapus</button></td></tr>`).join('');
+      document.getElementById('d-acc-tbody').innerHTML = DATA.accounts.map(a => {
+        const t = a.account_type || 'Liquid Cash';
+        const isInv = (t === 'Investment' || t === 'Commodity');
+        return `<tr>
+          <td><b>${a.account_name}</b></td>
+          <td><span class="badge ${t==='Liquid Cash'?'badge-blue':t==='Debt (Utang)'?'badge-red':'badge-yellow'}">${t}</span></td>
+          <td>${rp(a.balance)}</td>
+          <td>${isInv ? rp(a.cost_basis ?? a.balance) : '-'}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="delAccount(${a.id})">Hapus</button></td>
+        </tr>`;
+      }).join('');
 
       // 2. Check-in form
-      document.getElementById('ci-accounts-list').innerHTML = DATA.accounts.map(a => `
-        <div style="margin-bottom:10px;">
-          <label>${a.account_name} (Sebelumnya: ${rp(a.balance)})</label>
-          <input type="number" class="ci-acc-input" data-id="${a.id}" data-name="${a.account_name}" value="${a.balance}">
-        </div>`).join('');
+      document.getElementById('ci-accounts-list').innerHTML = DATA.accounts.map(a => {
+        const t = a.account_type || 'Liquid Cash';
+        const isInv = (t === 'Investment' || t === 'Commodity');
+        return `<div class="card" style="padding:12px; margin-bottom:10px; background:#f8fafc;">
+          <div class="row-between" style="margin-bottom:6px;">
+            <b>${a.account_name}</b>
+            <span class="badge ${t==='Liquid Cash'?'badge-blue':t==='Debt (Utang)'?'badge-red':'badge-yellow'}">${t}</span>
+          </div>
+          <div class="${isInv ? 'grid-2' : ''}" style="margin-bottom:0;">
+            <div>
+              <label>Saldo Sekarang (Sebelumnya: ${rp(a.balance)})</label>
+              <input type="number" class="ci-acc-input" data-id="${a.id}" data-name="${a.account_name}" value="${a.balance}" style="margin:0;">
+            </div>
+            ${isInv ? `<div>
+              <label>Top-up (+) / Tarik (-) Periode Ini</label>
+              <input type="number" id="ci-topup-${a.id}" value="0" style="margin:0;">
+            </div>` : ''}
+          </div>
+        </div>`;
+      }).join('');
 
       // 3. Fixed Expenses
       document.getElementById('fx-tbody').innerHTML = DATA.fixed_expenses.map(f => `
@@ -483,18 +504,27 @@
       document.getElementById('h-status').innerText = m.health_status;
       document.getElementById('h-daily').innerText = rp(m.daily_est_spending);
       document.getElementById('h-proj').innerText = rp(m.projected_end_balance);
+      const hGain = document.getElementById('h-gain');
+      hGain.style.color = gVal >= 0 ? 'var(--green)' : 'var(--red)';
+      hGain.innerText = `${gVal >= 0 ? '+' : ''}${rp(gVal)}`;
 
       const cis = [...DATA.checkins].reverse();
-      document.getElementById('ci-history-tbody').innerHTML = DATA.checkins.map(c => `
-        <tr><td>${c.checkin_date}</td><td><b>${rp(c.total_balance)}</b></td><td>${rp(c.expected_balance)}</td><td>${rp(c.estimated_spending)}</td></tr>`
-      ).join('') || '<tr><td colspan="4" style="color:var(--muted);">Belum ada riwayat check-in.</td></tr>';
+      document.getElementById('ci-history-tbody').innerHTML = DATA.checkins.map(c => {
+        const mg = Number(c.market_gain_loss || 0);
+        return `<tr>
+          <td>${c.checkin_date}</td>
+          <td><b>${rp(c.total_balance)}</b></td>
+          <td>${rp(c.estimated_spending)}</td>
+          <td style="color:${mg>=0?'var(--green)':'var(--red)'}; font-weight:600;">${mg>=0?'+':''}${rp(mg)}</td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="4" style="color:var(--muted);">Belum ada riwayat check-in.</td></tr>';
 
       if (healthChartObj) healthChartObj.destroy();
       healthChartObj = new Chart(document.getElementById('healthChart'), {
         type: 'line',
         data: {
           labels: cis.map(c => c.checkin_date),
-          datasets: [{ label: 'Total Saldo (Rp)', data: cis.map(c => c.total_balance), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.3 }]
+          datasets: [{ label: 'Total Net Worth (Rp)', data: cis.map(c => c.total_balance), borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.3 }]
         }
       });
     }
@@ -511,7 +541,7 @@
         checkin_interval: Number(document.getElementById('ob-interval').value||10)
       })});
       await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, account_name: accName, balance: accBal
+        username: USERNAME, account_name: accName, account_type: 'Liquid Cash', balance: accBal, cost_basis: accBal
       })});
       loadDashboard();
     }
@@ -534,10 +564,17 @@
 
     async function addAccount() {
       const name = document.getElementById('new-acc-name').value.trim();
+      const type = document.getElementById('new-acc-type').value;
       const bal = Number(document.getElementById('new-acc-bal').value || 0);
+      const costRaw = document.getElementById('new-acc-cost').value;
+      const cost_basis = costRaw !== '' ? Number(costRaw) : bal;
       if (!name) return;
-      await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:USERNAME, account_name:name, balance:bal}) });
-      document.getElementById('new-acc-name').value = ''; document.getElementById('new-acc-bal').value = '';
+      await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        username: USERNAME, account_name: name, account_type: type, balance: bal, cost_basis
+      })});
+      document.getElementById('new-acc-name').value = '';
+      document.getElementById('new-acc-bal').value = '';
+      document.getElementById('new-acc-cost').value = '';
       loadDashboard();
     }
 
@@ -545,13 +582,18 @@
 
     async function submitCheckin() {
       const inputs = document.querySelectorAll('.ci-acc-input');
-      const accounts = Array.from(inputs).map(el => ({ id: Number(el.dataset.id), account_name: el.dataset.name, balance: Number(el.value || 0) }));
+      const accounts = Array.from(inputs).map(el => {
+        const id = Number(el.dataset.id);
+        const topupEl = document.getElementById('ci-topup-' + id);
+        return { id, account_name: el.dataset.name, balance: Number(el.value || 0), topup: topupEl ? Number(topupEl.value || 0) : 0 };
+      });
       await fetch(`${API}/api/sg/checkin`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
         username: USERNAME, accounts,
         known_income: Number(document.getElementById('ci-income').value || 0),
         known_expenses: Number(document.getElementById('ci-expense').value || 0)
       })});
-      document.getElementById('ci-income').value = 0; document.getElementById('ci-expense').value = 0;
+      document.getElementById('ci-income').value = 0;
+      document.getElementById('ci-expense').value = 0;
       alert('Check-in saldo berhasil disimpan!');
       loadDashboard();
     }
@@ -582,6 +624,34 @@
     }
 
     async function delGoal(id) { await fetch(`${API}/api/sg/goals/${id}`, { method:'DELETE' }); loadDashboard(); }
+
+    // ================= ADMIN =================
+    async function loadAdminUsers() {
+      if (!ADMIN_TOKEN) return;
+      const res = await fetch(`${API}/api/admin/users`, { headers: { 'X-Admin-Token': ADMIN_TOKEN } });
+      if (!res.ok) return alert('Gagal memuat data admin.');
+      const d = await res.json();
+      document.getElementById('adm-total-users').innerText = d.total_users;
+      document.getElementById('adm-users-tbody').innerHTML = d.users.map(u => `
+        <tr>
+          <td><b>${u.username}</b> ${u.is_admin ? '<span class="badge badge-blue">ADMIN</span>' : ''}</td>
+          <td><span class="badge ${u.is_onboarded ? 'badge-green' : 'badge-yellow'}">${u.is_onboarded ? 'Aktif' : 'Belum Setup'}</span></td>
+          <td>${u.accounts_count}</td>
+          <td>${rp(u.total_balance)}</td>
+          <td>${u.checkins_count}x</td>
+          <td>${u.is_admin ? '-' : `<button class="btn btn-sm btn-danger" onclick="adminDeleteUser('${u.username}')">Hapus Akun</button>`}</td>
+        </tr>`).join('');
+    }
+
+    async function adminDeleteUser(target) {
+      if (!confirm(`Yakin hapus permanen akun "${target}" beserta semua datanya?`)) return;
+      const res = await fetch(`${API}/api/admin/users/${encodeURIComponent(target)}`, {
+        method: 'DELETE',
+        headers: { 'X-Admin-Token': ADMIN_TOKEN }
+      });
+      if (!res.ok) { const e = await res.json(); return alert(e.detail || 'Gagal menghapus.'); }
+      loadAdminUsers();
+    }
 
     // INIT
     if (USERNAME) loadDashboard();

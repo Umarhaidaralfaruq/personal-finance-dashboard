@@ -100,6 +100,36 @@
       .hero-val { font-size: 1.8rem; }
       input, select { font-size: 16px; }
     }
+    /* LOADING & SUCCESS ANIMATIONS */
+    #top-loader {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: linear-gradient(90deg, #2563eb, #38bdf8, #16a34a);
+      z-index: 9999; transition: width 0.25s ease, opacity 0.25s ease; opacity: 0;
+    }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.4); border-top-color: currentColor;
+      border-radius: 50%; animation: sg-spin 0.7s linear infinite;
+      vertical-align: middle; margin-right: 6px;
+    }
+    .btn:not(.btn-primary):not(.btn-accent) .spinner {
+      border-color: rgba(15,23,42,0.2); border-top-color: var(--primary);
+    }
+    @keyframes sg-spin { to { transform: rotate(360deg); } }
+
+    .btn-loading { opacity: 0.75; pointer-events: none; }
+    .btn-success { background: var(--green) !important; color: #fff !important; border-color: var(--green) !important; }
+
+    #sg-toast {
+      position: fixed; top: 18px; right: 18px; z-index: 10000;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+      color: #fff; background: #0f172a; box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+      transform: translateY(-20px); opacity: 0; pointer-events: none;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #sg-toast.show { transform: translateY(0); opacity: 1; }
+    #sg-toast.ok { background: var(--green); }
+    #sg-toast.err { background: var(--red); }
   </style>
 </head>
 <body>
@@ -908,6 +938,105 @@
     // INIT
     if (USERNAME) loadDashboard();
     if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+  </script>
+  <div id="top-loader"></div>
+  <div id="sg-toast"></div>
+
+  <script>
+    (function () {
+      let lastBtn = null;
+      let lastClickTime = 0;
+      let activeRequests = 0;
+      let toastTimer = null;
+
+      // Tangkap tombol terakhir yang diklik user
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (btn) {
+          lastBtn = btn;
+          lastClickTime = Date.now();
+        }
+      }, true);
+
+      function showToast(msg, type = 'ok') {
+        const t = document.getElementById('sg-toast');
+        t.className = `show ${type}`;
+        t.innerText = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { t.classList.remove('show'); }, 2400);
+      }
+
+      function setTopLoader(loading) {
+        const bar = document.getElementById('top-loader');
+        if (loading) {
+          bar.style.opacity = '1';
+          bar.style.width = '75%';
+        } else {
+          bar.style.width = '100%';
+          setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 250);
+        }
+      }
+
+      // Bungkus fetch() global agar semua tombol otomatis punya animasi loading & sukses
+      const origFetch = window.fetch.bind(window);
+      window.fetch = async function (...args) {
+        const opts = args[1] || {};
+        const method = (opts.method || 'GET').toUpperCase();
+        const isMutation = method !== 'GET';
+
+        // Pasang spinner ke tombol jika baru saja diklik (< 150ms)
+        let btn = null;
+        let origHTML = '';
+        if (lastBtn && (Date.now() - lastClickTime < 150) && !lastBtn.classList.contains('btn-loading')) {
+          btn = lastBtn;
+          origHTML = btn.innerHTML;
+          btn.classList.add('btn-loading');
+          btn.disabled = true;
+          btn.innerHTML = `<span class="spinner"></span>Proses...`;
+        }
+
+        activeRequests++;
+        setTopLoader(true);
+
+        try {
+          const res = await origFetch(...args);
+          if (btn && document.body.contains(btn)) {
+            btn.classList.remove('btn-loading');
+            if (res.ok) {
+              btn.classList.add('btn-success');
+              btn.innerHTML = '✓ Berhasil';
+              setTimeout(() => {
+                if (document.body.contains(btn)) {
+                  btn.classList.remove('btn-success');
+                  btn.innerHTML = origHTML;
+                  btn.disabled = false;
+                }
+              }, 900);
+            } else {
+              btn.innerHTML = origHTML;
+              btn.disabled = false;
+            }
+          }
+
+          if (isMutation) {
+            if (res.ok) showToast('✓ Berhasil diproses!', 'ok');
+            else showToast('✕ Gagal memproses permintaan.', 'err');
+          }
+          return res;
+        } catch (err) {
+          if (btn && document.body.contains(btn)) {
+            btn.classList.remove('btn-loading');
+            btn.innerHTML = origHTML;
+            btn.disabled = false;
+          }
+          showToast('✕ Koneksi bermasalah, coba lagi.', 'err');
+          throw err;
+        } finally {
+          activeRequests = Math.max(0, activeRequests - 1);
+          if (activeRequests === 0) setTopLoader(false);
+        }
+      };
+    })();
   </script>
 </body>
 </html>

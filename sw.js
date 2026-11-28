@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sisagaji-pwa-v3';
+const CACHE_NAME = 'sisagaji-pwa-v4';
 const urlsToCache = [
   './index.html',
   './icon.png'

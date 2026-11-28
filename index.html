@@ -21,7 +21,7 @@
     .brand h1 { margin: 0; font-size: 2.3rem; letter-spacing: -0.5px; }
     .brand span { color: var(--accent); }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.04); margin-bottom: 16px; }
-    
+
     /* FORMS & BUTTONS */
     .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 16px; padding-bottom: 8px; }
     .tab-btn { background: none; border: none; padding: 8px 14px; cursor: pointer; font-weight: 600; color: var(--muted); border-radius: 8px; }
@@ -34,6 +34,10 @@
     .btn-accent { background: var(--accent); color: #fff; border: none; }
     .btn-sm { width: auto; padding: 6px 12px; font-size: 0.8rem; }
     .btn-danger { background: #fee2e2; color: var(--red); border: 1px solid #fecaca; }
+
+    /* ALERTS */
+    .alert-danger { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px 16px; border-radius: 12px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 600; }
+    .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.85rem; }
 
     /* LAYOUT */
     .app-layout { display: flex; min-height: 100vh; }
@@ -50,6 +54,7 @@
     .badge-yellow { background: #fef9c3; color: #854d0e; }
     .badge-red { background: #fee2e2; color: #991b1b; }
     .badge-blue { background: #dbeafe; color: #1e40af; }
+    .badge-gold { background: #fef3c7; color: #b45309; }
 
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 16px; }
@@ -66,6 +71,7 @@
     .progress-bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 10px 0; }
     .progress-fill { height: 100%; background: var(--accent); }
     .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .sim-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 10px; margin-top: 12px; }
 
     /* RESPONSIVE */
     @media (max-width: 900px) {
@@ -109,19 +115,19 @@
   <div id="onboarding-view" class="center-box hidden">
     <div class="brand">
       <h2 style="margin:0;">Setup Awal Sisa<span>Gaji</span></h2>
-      <p style="color:var(--muted); font-size:0.9rem;">Isi data rekening likuid utama untuk menghitung Safe to Spend harianmu.</p>
+      <p style="color:var(--muted); font-size:0.9rem;">Tentukan rekening utama dan budget operasional bulananmu.</p>
     </div>
     <div class="card">
-      <label>Nama Rekening Utama (Misal: BCA / Mandiri / Dompet)</label>
+      <label>Nama Rekening Utama (Misal: BCA / BRI / Seabank)</label>
       <input id="ob-acc-name" placeholder="BCA">
       <label>Saldo Rekening Saat Ini (Rp)</label>
       <input id="ob-acc-bal" type="number" placeholder="5000000">
       <div class="grid-2" style="margin-bottom:0;">
-        <div><label>Gaji Bulanan (Rp)</label><input id="ob-salary" type="number" placeholder="7000000"></div>
-        <div><label>Tanggal Gajian (1-31)</label><input id="ob-payday" type="number" value="25" min="1" max="31"></div>
+        <div><label>Budget Operasional / Bulan (Rp)</label><input id="ob-budget" type="number" placeholder="3000000"></div>
+        <div><label>Tanggal Patokan Siklus (1-31)</label><input id="ob-payday" type="number" value="25" min="1" max="31"></div>
       </div>
       <div class="grid-2" style="margin-bottom:0;">
-        <div><label>Dana Terlindungi (Rp)</label><input id="ob-protected" type="number" value="0"></div>
+        <div><label>Estimasi Gaji / Bulan (Rp)</label><input id="ob-salary" type="number" placeholder="8000000"></div>
         <div><label>Interval Check-in (Hari)</label><input id="ob-interval" type="number" value="10" min="1"></div>
       </div>
       <button class="btn btn-primary" onclick="submitOnboarding()">Mulai Gunakan SisaGaji</button>
@@ -138,7 +144,7 @@
         <div style="font-size:0.82rem; color:var(--muted); margin-top:4px;">User: <b id="user-display"></b></div>
       </div>
       <div class="nav-item active" onclick="showPage('dashboard', this)"><span>📊</span>Dashboard</div>
-      <div class="nav-item" onclick="showPage('checkin', this)"><span>🔄</span>Check-in</div>
+      <div class="nav-item" onclick="showPage('checkin', this)"><span>🔄</span>Check-in & Aset</div>
       <div class="nav-item" onclick="showPage('fixed', this)"><span>🧾</span>Tagihan</div>
       <div class="nav-item" onclick="showPage('goals', this)"><span>🎯</span>Goal</div>
       <div class="nav-item" onclick="showPage('health', this)"><span>❤️</span>Health</div>
@@ -149,15 +155,15 @@
     </aside>
 
     <main class="main-content">
-      <!-- 1. DASHBOARD -->
+      <!-- 1. DASHBOARD (VIEW ONLY) -->
       <section id="page-dashboard">
         <div class="row-between" style="margin-bottom:16px;">
           <div>
             <h1 style="margin:0; font-size:1.7rem;">Dashboard</h1>
-            <div style="color:var(--muted); font-size:0.88rem;">Ringkasan kekayaan, alokasi & batas belanja harian.</div>
+            <div style="color:var(--muted); font-size:0.88rem;">Ringkasan aset, arus kas bulanan & batas belanja harian.</div>
           </div>
           <div style="display:flex; gap:8px;">
-            <button class="btn btn-sm" onclick="toggleSettingsModal()">⚙️ Pengaturan</button>
+            <button class="btn btn-sm" onclick="toggleSettingsModal()">⚙️ Budget & Siklus</button>
             <button class="btn btn-sm" onclick="doLogout()">🚪</button>
           </div>
         </div>
@@ -169,7 +175,7 @@
             <div id="d-sts-note" style="font-size:0.82rem; opacity:0.85;"></div>
           </div>
           <div style="text-align:right;">
-            <div style="font-size:0.85rem; opacity:0.85;">Menuju Gajian</div>
+            <div style="font-size:0.85rem; opacity:0.85;">Menuju Siklus Baru</div>
             <div style="font-size:1.8rem; font-weight:800;" id="d-days">0 Hari</div>
             <div id="d-health-badge" class="badge badge-green" style="margin-top:6px;">Sehat</div>
           </div>
@@ -179,74 +185,140 @@
           <div class="metric"><div class="metric-label">Total Net Worth</div><div class="metric-val" id="d-total">Rp 0</div></div>
           <div class="metric"><div class="metric-label">Liquid Cash</div><div class="metric-val" id="d-liquid">Rp 0</div></div>
           <div class="metric">
-            <div class="metric-label">Invest & Non-Likuid</div>
+            <div class="metric-label">Investasi & Emas</div>
             <div class="metric-val" id="d-nonliquid">Rp 0</div>
             <div id="d-gain-lbl" style="font-size:0.76rem; font-weight:700; margin-top:4px;"></div>
           </div>
-          <div class="metric"><div class="metric-label">Dana Operasional</div><div class="metric-val" id="d-ops" style="color:var(--accent);">Rp 0</div></div>
+          <div class="metric">
+            <div class="metric-label">Sisa Dana Operasional</div>
+            <div class="metric-val" id="d-ops" style="color:var(--accent);">Rp 0</div>
+            <div id="d-budget-sub" style="font-size:0.75rem; color:var(--muted); margin-top:4px;"></div>
+          </div>
         </div>
 
-        <div class="grid-2">
-          <div class="metric"><div class="metric-label">Dana Terlindungi</div><div class="metric-val" id="d-prot">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Tagihan Belum Lunas</div><div class="metric-val" id="d-unpaid" style="color:var(--red);">Rp 0</div></div>
-        </div>
-
-        <!-- PANEL PENGATURAN & SIKLUS BARU -->
+        <!-- PANEL PENGATURAN BUDGET & SIKLUS BARU -->
         <div id="settings-panel" class="card hidden">
-          <h3 style="margin-top:0;">⚙️ Pengaturan Gaji, Tanggal Gajian & Alokasi</h3>
+          <h3 style="margin-top:0;">⚙️ Pengaturan Budget Operasional & Siklus</h3>
           <div class="grid-2" style="margin-bottom:0;">
-            <div><label>Gaji Bulanan (Rp)</label><input type="number" id="set-salary"></div>
-            <div><label>Tanggal Gajian (1-31)</label><input type="number" id="set-payday" min="1" max="31"></div>
-            <div><label>Dana Terlindungi (Rp)</label><input type="number" id="set-protected"></div>
+            <div><label>Budget Operasional / Siklus (Rp)</label><input type="number" id="set-budget"></div>
+            <div><label>Tanggal Patokan Siklus (1-31)</label><input type="number" id="set-payday" min="1" max="31"></div>
+            <div><label>Estimasi Gaji Bulanan (Rp)</label><input type="number" id="set-salary"></div>
             <div><label>Interval Check-in (Hari)</label><input type="number" id="set-interval" min="1"></div>
           </div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" onclick="saveSettings()">Simpan Pengaturan</button>
-            <button class="btn btn-accent btn-sm" onclick="startNewCycle()">🔄 Mulai Siklus Gajian Baru (Reset Tagihan)</button>
+            <button class="btn btn-accent btn-sm" onclick="startNewCycle()">🔄 Mulai Siklus Baru (Reset Budget & Tagihan)</button>
           </div>
         </div>
 
+        <!-- GRAFIK INCOME, EXPENSE, SAVING PER BULAN -->
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <h3 style="margin:0;">📈 Ringkasan Income, Expense & Saving per Bulan</h3>
+          </div>
+          <canvas id="monthlyChart" style="max-height:270px;"></canvas>
+        </div>
+
+        <!-- DAFTAR ASET (DISPLAY ONLY) -->
         <div class="card">
           <div class="row-between" style="margin-bottom:12px;">
             <h3 style="margin:0;">🏦 Daftar Rekening & Aset</h3>
+            <span style="font-size:0.8rem; color:var(--muted);">Kelola & update di menu <b>Check-in & Aset</b></span>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Rekening</th><th>Kategori</th><th>Saldo Saat Ini</th><th>Modal Awal</th><th>Aksi</th></tr></thead>
+              <thead><tr><th>Rekening / Aset</th><th>Kategori</th><th>Detail / Berat</th><th>Saldo Saat Ini</th><th>Modal Awal</th></tr></thead>
               <tbody id="d-acc-tbody"></tbody>
             </table>
-          </div>
-          <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
-            <input id="new-acc-name" placeholder="Nama rekening (Misal: Bibit)" style="margin:0; flex:1; min-width:140px;">
-            <select id="new-acc-type" style="margin:0; flex:1; min-width:130px;">
-              <option>Liquid Cash</option><option>Investment</option><option>Commodity</option><option>Receivable</option><option>Debt (Utang)</option>
-            </select>
-            <input id="new-acc-bal" type="number" placeholder="Saldo sekarang" style="margin:0; flex:1; min-width:120px;">
-            <input id="new-acc-cost" type="number" placeholder="Modal awal (opsional)" style="margin:0; flex:1; min-width:140px;">
-            <button class="btn btn-primary btn-sm" onclick="addAccount()">+ Tambah</button>
           </div>
         </div>
       </section>
 
-      <!-- 2. CHECK-IN SALDO -->
+      <!-- 2. CHECK-IN, ARUS KAS BESAR & KELOLA ASET -->
       <section id="page-checkin" class="hidden">
-        <h1 style="margin:0 0 6px; font-size:1.7rem;">Check-in Saldo</h1>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Update saldo tiap rekening. Untuk investasi/emas, isi Top-up (+) atau Tarik (-) jika ada perpindahan dana dari/ke bank.</p>
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Check-in & Kelola Aset</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Catat arus kas besar, update saldo berkala, dan kelola daftar asetmu di satu tempat.</p>
+
+        <!-- A. ARUS KAS BESAR -->
         <div class="card">
-          <h3 style="margin-top:0;">Update Saldo Rekening Saat Ini</h3>
-          <div id="ci-accounts-list"></div>
-          <div class="grid-2" style="margin-top:14px;">
-            <div><label>Pemasukan Tambahan / Gaji Masuk (Opsional)</label><input type="number" id="ci-income" value="0"></div>
-            <div><label>Tagihan Besar yg Baru Dibayar (Opsional)</label><input type="number" id="ci-expense" value="0"></div>
+          <h3 style="margin-top:0;">💸 Catat Arus Kas Besar</h3>
+          <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">Pemasukan masuk ke grafik bulanan; Pengeluaran Besar langsung memotong Sisa Dana Operasional.</p>
+          <div class="grid-3" style="margin-bottom:0;">
+            <div>
+              <label>Jenis Arus Kas</label>
+              <select id="cf-type" onchange="toggleCfAccount()">
+                <option value="income">Pemasukan / Gaji</option>
+                <option value="expense">Pengeluaran Besar</option>
+                <option value="investment">Top-up (+) / Tarik (-) Invest & Emas</option>
+              </select>
+            </div>
+            <div><label>Keterangan</label><input id="cf-desc" placeholder="Gaji tgl 25 / Service Motor / Beli Emas"></div>
+            <div><label>Nominal (Rp)</label><input type="number" id="cf-amt" placeholder="1000000"></div>
           </div>
-          <button class="btn btn-primary" onclick="submitCheckin()">Simpan Snapshot Check-in</button>
+          <div class="grid-2" style="margin-bottom:0;">
+            <div><label>Tanggal</label><input type="date" id="cf-date"></div>
+            <div id="cf-acc-wrap" class="hidden">
+              <label>Rekening Investasi / Emas Tujuan (Opsional)</label>
+              <select id="cf-acc"></select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addCashflow()">+ Simpan Arus Kas</button>
+
+          <div class="table-wrap" style="margin-top:14px;">
+            <table>
+              <thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr></thead>
+              <tbody id="cf-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- B. UPDATE CHECK-IN SALDO -->
+        <div class="card">
+          <h3 style="margin-top:0;">🔄 Check-in Saldo Rekening</h3>
+          <div id="ci-auto-info" class="alert-info hidden"></div>
+          <div id="ci-accounts-list"></div>
+          <button class="btn btn-primary" style="margin-top:10px;" onclick="submitCheckin()">Simpan Snapshot Check-in</button>
+        </div>
+
+        <!-- C. KELOLA DAFTAR ASET (TAMBAH & HAPUS) -->
+        <div class="card">
+          <h3 style="margin-top:0;">🏦 Kelola Daftar Rekening & Aset</h3>
+          <div class="grid-2" style="margin-bottom:0;">
+            <div><label>Nama Rekening / Aset</label><input id="new-acc-name" placeholder="Misal: BCA / Bibit / Emas Antam"></div>
+            <div>
+              <label>Kategori Aset</label>
+              <select id="new-acc-type" onchange="toggleNewGold()">
+                <option>Liquid Cash</option>
+                <option>Investment</option>
+                <option>Gold (Emas)</option>
+                <option>Receivable</option>
+                <option>Debt (Utang)</option>
+              </select>
+            </div>
+          </div>
+          <div id="new-gold-fields" class="grid-2 hidden" style="margin-bottom:0;">
+            <div><label>Berat Emas (Gram)</label><input id="new-acc-grams" type="number" step="0.01" placeholder="Misal: 5" oninput="calcNewGoldBalance()"></div>
+            <div><label>Harga Emas / Gram Saat Ini (Rp)</label><input id="new-acc-gold-price" type="number" placeholder="Misal: 1500000" oninput="calcNewGoldBalance()"></div>
+          </div>
+          <div class="grid-2" style="margin-bottom:0;">
+            <div><label>Saldo / Nilai Saat Ini (Rp)</label><input id="new-acc-bal" type="number" placeholder="5000000"></div>
+            <div><label>Modal Awal / Harga Beli Total (Opsional untuk Invest/Emas)</label><input id="new-acc-cost" type="number" placeholder="Kosongkan jika sama dengan saldo"></div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addAccount()">+ Tambah Aset</button>
+
+          <div class="table-wrap" style="margin-top:16px;">
+            <table>
+              <thead><tr><th>Rekening / Aset</th><th>Kategori</th><th>Saldo Saat Ini</th><th>Modal Awal</th><th>Aksi</th></tr></thead>
+              <tbody id="ci-manage-acc-tbody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
       <!-- 3. PENGELUARAN TETAP -->
       <section id="page-fixed" class="hidden">
-        <h1 style="margin:0 0 6px; font-size:1.7rem;">Pengeluaran Tetap</h1>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Tagihan berstatus <b>Paid</b> otomatis tidak lagi mengurangi Dana Operasional.</p>
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Pengeluaran Tetap (Tagihan)</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Semua tagihan rutin bulan ini otomatis mengurangi Sisa Dana Operasional agar aman sampai dibayar.</p>
         <div class="card">
           <h3 style="margin-top:0;">+ Tambah Tagihan Bulanan</h3>
           <div class="grid-3" style="margin-bottom:0;">
@@ -263,14 +335,24 @@
 
       <!-- 4. GOALS -->
       <section id="page-goals" class="hidden">
-        <h1 style="margin:0 0 6px; font-size:1.7rem;">Financial Goals</h1>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Dana yang dialokasikan ke Goal dipisahkan dari budget belanja harian.</p>
-        <div id="goals-grid" class="grid-3"></div>
+        <h1 style="margin:0 0 6px; font-size:1.7rem;">Financial Goals & Simulasi</h1>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Alokasikan asetmu ke target finansial dan simulasikan kapan target akan tercapai.</p>
+
+        <div id="goal-over-alert" class="alert-danger hidden"></div>
+
+        <div class="grid-3">
+          <div class="metric"><div class="metric-label">Total Aset Tersedia (Net Worth)</div><div class="metric-val" id="g-avail">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Total Dialokasikan ke Goal</div><div class="metric-val" id="g-allocated" style="color:var(--accent);">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Sisa Aset Belum Dialokasikan</div><div class="metric-val" id="g-unalloc">Rp 0</div></div>
+        </div>
+
+        <div id="goals-grid" class="grid-2"></div>
+
         <div class="card">
           <h3 style="margin-top:0;">+ Buat Goal Baru</h3>
           <div class="grid-2" style="margin-bottom:0;">
-            <div><label>Nama Goal</label><input id="g-name" placeholder="Dana Darurat / Liburan"></div>
-            <div><label>Target (Rp)</label><input type="number" id="g-target" placeholder="10000000"></div>
+            <div><label>Nama Goal</label><input id="g-name" placeholder="Dana Darurat / Beli Motor / Nikah"></div>
+            <div><label>Target (Rp)</label><input type="number" id="g-target" placeholder="20000000"></div>
             <div><label>Terkumpul Saat Ini (Rp)</label><input type="number" id="g-curr" value="0"></div>
             <div><label>Deadline (Opsional)</label><input type="date" id="g-dead"></div>
           </div>
@@ -281,11 +363,11 @@
       <!-- 5. FINANCIAL HEALTH -->
       <section id="page-health" class="hidden">
         <h1 style="margin:0 0 6px; font-size:1.7rem;">Financial Health</h1>
-        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Evaluasi laju pengeluaran harian (Liquid Cash) dan performa investasi secara terpisah.</p>
+        <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">Evaluasi laju pengeluaran harian (Liquid Cash) dan performa investasi & emas secara terpisah.</p>
         <div class="grid-4">
           <div class="metric"><div class="metric-label">Status Kesehatan</div><div class="metric-val" id="h-status">-</div></div>
           <div class="metric"><div class="metric-label">Laju Belanja / Hari</div><div class="metric-val" id="h-daily">Rp 0</div></div>
-          <div class="metric"><div class="metric-label">Proyeksi Liquid saat Gajian</div><div class="metric-val" id="h-proj">Rp 0</div></div>
+          <div class="metric"><div class="metric-label">Proyeksi Liquid Akhir Siklus</div><div class="metric-val" id="h-proj">Rp 0</div></div>
           <div class="metric"><div class="metric-label">Total Market Gain/Loss</div><div class="metric-val" id="h-gain">Rp 0</div></div>
         </div>
         <div class="card">
@@ -295,7 +377,7 @@
         <div class="card table-wrap">
           <h3 style="margin-top:0;">Riwayat Snapshot Check-in</h3>
           <table>
-            <thead><tr><th>Tanggal</th><th>Net Worth</th><th>Estimasi Belanja</th><th>Market Gain/Loss</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Net Worth</th><th>Estimasi Belanja Harian</th><th>Market Gain/Loss</th></tr></thead>
             <tbody id="ci-history-tbody"></tbody>
           </table>
         </div>
@@ -330,8 +412,11 @@
     let ADMIN_TOKEN = localStorage.getItem('sg_admin_token') || '';
     let DATA = null;
     let healthChartObj = null;
+    let monthlyChartObj = null;
 
     const rp = v => 'Rp ' + Math.round(Number(v || 0)).toLocaleString('id-ID');
+    const isInvType = t => ['Investment', 'Gold (Emas)', 'Commodity'].includes(t);
+    const badgeClass = t => t === 'Liquid Cash' ? 'badge-blue' : t === 'Gold (Emas)' ? 'badge-gold' : t === 'Debt (Utang)' ? 'badge-red' : 'badge-yellow';
 
     // ================= AUTH =================
     function switchAuth(tab, btn) {
@@ -386,6 +471,7 @@
       document.getElementById('app-view').classList.remove('hidden');
       document.getElementById('user-display').innerText = USERNAME;
       document.getElementById('nav-admin').classList.toggle('hidden', !ADMIN_TOKEN);
+      document.getElementById('cf-date').value = new Date().toISOString().split('T')[0];
       renderAll();
     }
 
@@ -404,23 +490,64 @@
       showPage('admin', document.getElementById('nav-admin'));
     }
 
-    function toggleSettingsModal() {
-      document.getElementById('settings-panel').classList.toggle('hidden');
+    function toggleSettingsModal() { document.getElementById('settings-panel').classList.toggle('hidden'); }
+
+    function toggleNewGold() {
+      const isGold = document.getElementById('new-acc-type').value === 'Gold (Emas)';
+      document.getElementById('new-gold-fields').classList.toggle('hidden', !isGold);
+    }
+
+    function calcNewGoldBalance() {
+      const g = Number(document.getElementById('new-acc-grams').value || 0);
+      const p = Number(document.getElementById('new-acc-gold-price').value || 0);
+      if (g > 0 && p > 0) document.getElementById('new-acc-bal').value = Math.round(g * p);
+    }
+
+    function calcCheckinGold(id) {
+      const g = Number(document.getElementById('ci-grams-' + id).value || 0);
+      const p = Number(document.getElementById('ci-gprice-' + id).value || 0);
+      if (g > 0 && p > 0) document.getElementById('ci-bal-' + id).value = Math.round(g * p);
+    }
+
+    function toggleCfAccount() {
+      const isInv = document.getElementById('cf-type').value === 'investment';
+      document.getElementById('cf-acc-wrap').classList.toggle('hidden', !isInv);
+    }
+
+    function simulateGoal(id, target, current) {
+      const monthly = Number(document.getElementById('sim-in-' + id).value || 0);
+      const out = document.getElementById('sim-out-' + id);
+      const remaining = target - current;
+      if (remaining <= 0) {
+        out.innerHTML = `<span style="color:var(--green); font-weight:700;">🎉 Goal sudah tercapai!</span>`;
+        return;
+      }
+      if (monthly <= 0) {
+        out.innerHTML = `<span style="color:var(--muted);">Masukkan nominal nabung/bulan untuk simulasi.</span>`;
+        return;
+      }
+      const months = Math.ceil(remaining / monthly);
+      const estDate = new Date();
+      estDate.setMonth(estDate.getMonth() + months);
+      const monthStr = estDate.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+      out.innerHTML = `Estimasi tercapai dalam <b>${months} bulan</b> (sekitar <b>${monthStr}</b>).`;
     }
 
     function renderAll() {
       const m = DATA.metrics, s = DATA.settings;
 
-      // 1. Dashboard
+      // 1. DASHBOARD
       document.getElementById('d-sts').innerText = rp(m.safe_to_spend);
-      document.getElementById('d-sts-note').innerText = m.is_conservative ? 'Mode konservatif (90%) aktif untuk pengguna baru.' : 'Dihitung dari Dana Operasional (Liquid) ÷ sisa hari gajian.';
+      document.getElementById('d-sts-note').innerText = m.is_initial_mode
+        ? `Mode Pengguna Awal: Sisa Operasional dibagi 30 hari (Budget ${rp(m.monthly_budget)}/bln).`
+        : `Dihitung dari Sisa Dana Operasional ÷ ${m.days_to_payday} hari menuju siklus baru.`;
       document.getElementById('d-days').innerText = `${m.days_to_payday} Hari`;
       document.getElementById('d-total').innerText = rp(m.total_balance);
       document.getElementById('d-liquid').innerText = rp(m.liquid_balance);
       document.getElementById('d-nonliquid').innerText = rp(m.non_liquid_balance);
       document.getElementById('d-ops').innerText = rp(m.operational_fund);
-      document.getElementById('d-prot').innerText = rp(m.protected_fund);
-      document.getElementById('d-unpaid').innerText = rp(m.unpaid_fixed_expenses);
+      document.getElementById('d-ops').style.color = m.operational_fund < 0 ? 'var(--red)' : 'var(--accent)';
+      document.getElementById('d-budget-sub').innerText = `Budget: ${rp(m.monthly_budget)} • Terpakai: ${rp(m.used_operational)}`;
 
       const gl = document.getElementById('d-gain-lbl');
       const gVal = Number(m.total_market_gain || 0);
@@ -432,47 +559,105 @@
       hb.className = 'badge ' + (m.health_status.includes('Sehat') ? 'badge-green' : m.health_status.includes('Waspada') ? 'badge-yellow' : 'badge-red');
 
       // Settings fields
-      document.getElementById('set-salary').value = s.salary_amount;
-      document.getElementById('set-payday').value = s.payday_day;
-      document.getElementById('set-protected').value = s.protected_fund;
-      document.getElementById('set-interval').value = s.checkin_interval;
+      document.getElementById('set-budget').value = s.monthly_budget || 3000000;
+      document.getElementById('set-salary').value = s.salary_amount || 0;
+      document.getElementById('set-payday').value = s.payday_day || 25;
+      document.getElementById('set-interval').value = s.checkin_interval || 10;
 
-      // Accounts table
+      // Dashboard Monthly Chart (Income, Expense, Saving)
+      const ms = DATA.monthly_summary || [];
+      if (monthlyChartObj) monthlyChartObj.destroy();
+      monthlyChartObj = new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+          labels: ms.map(x => x.month),
+          datasets: [
+            { label: 'Income', data: ms.map(x => x.income), backgroundColor: '#16a34a', borderRadius: 6 },
+            { label: 'Expense', data: ms.map(x => x.expense), backgroundColor: '#dc2626', borderRadius: 6 },
+            { label: 'Saving', data: ms.map(x => x.saving), backgroundColor: '#2563eb', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'top' } } }
+      });
+
+      // Dashboard Accounts Table (DISPLAY ONLY)
       document.getElementById('d-acc-tbody').innerHTML = DATA.accounts.map(a => {
         const t = a.account_type || 'Liquid Cash';
-        const isInv = (t === 'Investment' || t === 'Commodity');
+        const inv = isInvType(t);
+        const detail = t === 'Gold (Emas)' && a.gold_grams > 0 ? `${a.gold_grams} gram` : '-';
         return `<tr>
           <td><b>${a.account_name}</b></td>
-          <td><span class="badge ${t==='Liquid Cash'?'badge-blue':t==='Debt (Utang)'?'badge-red':'badge-yellow'}">${t}</span></td>
-          <td>${rp(a.balance)}</td>
-          <td>${isInv ? rp(a.cost_basis ?? a.balance) : '-'}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="delAccount(${a.id})">Hapus</button></td>
+          <td><span class="badge ${badgeClass(t)}">${t}</span></td>
+          <td>${detail}</td>
+          <td><b>${rp(a.balance)}</b></td>
+          <td>${inv ? rp(a.cost_basis ?? a.balance) : '-'}</td>
         </tr>`;
       }).join('');
 
-      // 2. Check-in form
+      // 2. CHECK-IN, ARUS KAS BESAR & KELOLA ASET
+      const invAccs = DATA.accounts.filter(a => isInvType(a.account_type));
+      document.getElementById('cf-acc').innerHTML = `<option value="">-- Tidak pilih spesifik --</option>` +
+        invAccs.map(a => `<option value="${a.id}">${a.account_name} (${a.account_type})</option>`).join('');
+
+      document.getElementById('cf-tbody').innerHTML = (DATA.cashflows || []).slice(0, 15).map(cf => {
+        const lbl = cf.flow_type === 'income' ? 'Pemasukan' : cf.flow_type === 'expense' ? 'Pengeluaran Besar' : 'Invest/Emas';
+        const bCls = cf.flow_type === 'income' ? 'badge-green' : cf.flow_type === 'expense' ? 'badge-red' : 'badge-yellow';
+        return `<tr>
+          <td>${cf.flow_date}</td>
+          <td><span class="badge ${bCls}">${lbl}</span></td>
+          <td>${cf.description} ${cf.is_reconciled ? '<span style="font-size:0.72rem; color:var(--muted);">(Sudah di-check-in)</span>' : ''}</td>
+          <td><b>${rp(cf.amount)}</b></td>
+          <td><button class="btn btn-sm btn-danger" onclick="delCashflow(${cf.id})">✕</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" style="color:var(--muted);">Belum ada catatan arus kas besar.</td></tr>';
+
+      const autoInfo = document.getElementById('ci-auto-info');
+      if (m.unrec_income > 0 || m.unrec_expense > 0) {
+        autoInfo.classList.remove('hidden');
+        autoInfo.innerHTML = `ℹ️ Otomatis akan diperhitungkan saat Check-in: Pemasukan <b>${rp(m.unrec_income)}</b> & Pengeluaran Besar/Tagihan Lunas <b>${rp(m.unrec_expense)}</b>.`;
+      } else {
+        autoInfo.classList.add('hidden');
+      }
+
       document.getElementById('ci-accounts-list').innerHTML = DATA.accounts.map(a => {
         const t = a.account_type || 'Liquid Cash';
-        const isInv = (t === 'Investment' || t === 'Commodity');
+        const inv = isInvType(t);
+        const isGold = t === 'Gold (Emas)';
         return `<div class="card" style="padding:12px; margin-bottom:10px; background:#f8fafc;">
           <div class="row-between" style="margin-bottom:6px;">
             <b>${a.account_name}</b>
-            <span class="badge ${t==='Liquid Cash'?'badge-blue':t==='Debt (Utang)'?'badge-red':'badge-yellow'}">${t}</span>
+            <span class="badge ${badgeClass(t)}">${t}</span>
           </div>
-          <div class="${isInv ? 'grid-2' : ''}" style="margin-bottom:0;">
+          ${isGold ? `<div class="grid-2" style="margin-bottom:8px;">
+            <div><label>Berat Emas (Gram)</label><input type="number" step="0.01" id="ci-grams-${a.id}" value="${a.gold_grams || 0}" oninput="calcCheckinGold(${a.id})" style="margin:0;"></div>
+            <div><label>Harga Emas / Gram Saat Ini (Rp)</label><input type="number" id="ci-gprice-${a.id}" placeholder="Isi untuk hitung otomatis" oninput="calcCheckinGold(${a.id})" style="margin:0;"></div>
+          </div>` : ''}
+          <div class="${inv ? 'grid-2' : ''}" style="margin-bottom:0;">
             <div>
               <label>Saldo Sekarang (Sebelumnya: ${rp(a.balance)})</label>
-              <input type="number" class="ci-acc-input" data-id="${a.id}" data-name="${a.account_name}" value="${a.balance}" style="margin:0;">
+              <input type="number" id="ci-bal-${a.id}" class="ci-acc-input" data-id="${a.id}" data-name="${a.account_name}" data-gold="${isGold}" value="${a.balance}" style="margin:0;">
             </div>
-            ${isInv ? `<div>
-              <label>Top-up (+) / Tarik (-) Periode Ini</label>
+            ${inv ? `<div>
+              <label>Top-up (+) / Tarik (-) Tambahan (Jika belum dicatat di Arus Kas)</label>
               <input type="number" id="ci-topup-${a.id}" value="0" style="margin:0;">
             </div>` : ''}
           </div>
         </div>`;
       }).join('');
 
-      // 3. Fixed Expenses
+      document.getElementById('ci-manage-acc-tbody').innerHTML = DATA.accounts.map(a => {
+        const t = a.account_type || 'Liquid Cash';
+        const inv = isInvType(t);
+        return `<tr>
+          <td><b>${a.account_name}</b> ${t==='Gold (Emas)' && a.gold_grams > 0 ? `(${a.gold_grams}g)` : ''}</td>
+          <td><span class="badge ${badgeClass(t)}">${t}</span></td>
+          <td>${rp(a.balance)}</td>
+          <td>${inv ? rp(a.cost_basis ?? a.balance) : '-'}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="delAccount(${a.id})">Hapus</button></td>
+        </tr>`;
+      }).join('');
+
+      // 3. FIXED EXPENSES
       document.getElementById('fx-tbody').innerHTML = DATA.fixed_expenses.map(f => `
         <tr>
           <td><b>${f.name}</b></td>
@@ -485,22 +670,40 @@
           </td>
         </tr>`).join('') || '<tr><td colspan="5" style="color:var(--muted);">Belum ada pengeluaran tetap.</td></tr>';
 
-      // 4. Goals
+      // 4. GOALS + AVAILABLE ASSETS + WARNING + SIMULATION
+      document.getElementById('g-avail').innerText = rp(m.available_for_goals);
+      document.getElementById('g-allocated').innerText = rp(m.goal_reserve);
+      document.getElementById('g-unalloc').innerText = rp(m.unallocated_assets);
+      document.getElementById('g-unalloc').style.color = m.goal_over_allocated ? 'var(--red)' : 'var(--green)';
+
+      const gAlert = document.getElementById('goal-over-alert');
+      if (m.goal_over_allocated) {
+        gAlert.classList.remove('hidden');
+        gAlert.innerHTML = `⚠️ Peringatan: Total dana yang dialokasikan ke Goal (${rp(m.goal_reserve)}) melebihi total aset yang kamu miliki (${rp(m.available_for_goals)}) sebesar <b>${rp(m.goal_reserve - m.available_for_goals)}</b>! Sesuaikan alokasi Goal kamu.`;
+      } else {
+        gAlert.classList.add('hidden');
+      }
+
       document.getElementById('goals-grid').innerHTML = DATA.goals.map(g => {
         const pct = Math.min(100, Math.max(0, g.target_amount > 0 ? (g.current_amount / g.target_amount) * 100 : 0));
         return `<div class="card">
           <div class="row-between"><b>${g.name}</b><button class="btn btn-sm btn-danger" onclick="delGoal(${g.id})">✕</button></div>
           <div style="font-size:1.5rem; font-weight:800; color:var(--accent); margin-top:4px;">${pct.toFixed(1)}%</div>
           <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
-          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">${rp(g.current_amount)} / ${rp(g.target_amount)} ${g.deadline ? '• ' + g.deadline : ''}</div>
+          <div style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Terkumpul: <b>${rp(g.current_amount)}</b> / ${rp(g.target_amount)} ${g.deadline ? '• Deadline: ' + g.deadline : ''}</div>
           <div style="display:flex; gap:6px;">
             <input type="number" id="g-upd-${g.id}" value="${g.current_amount}" style="margin:0; padding:6px;">
             <button class="btn btn-sm btn-primary" onclick="updateGoal(${g.id})">Update</button>
           </div>
+          <div class="sim-box">
+            <label style="margin-bottom:4px;">🔮 Simulasi Pencapaian (Nabung / Bulan)</label>
+            <input type="number" id="sim-in-${g.id}" placeholder="Misal: 1000000" oninput="simulateGoal(${g.id}, ${g.target_amount}, ${g.current_amount})" style="margin-bottom:6px; padding:6px 10px; font-size:0.85rem;">
+            <div id="sim-out-${g.id}" style="font-size:0.82rem; color:var(--text);">Masukkan nominal nabung/bulan untuk melihat estimasi waktu tercapai.</div>
+          </div>
         </div>`;
       }).join('');
 
-      // 5. Financial Health
+      // 5. FINANCIAL HEALTH
       document.getElementById('h-status').innerText = m.health_status;
       document.getElementById('h-daily').innerText = rp(m.daily_est_spending);
       document.getElementById('h-proj').innerText = rp(m.projected_end_balance);
@@ -535,32 +738,53 @@
       const accBal = Number(document.getElementById('ob-acc-bal').value || 0);
       if (!accName) return alert('Isi nama rekening dulu.');
       await fetch(`${API}/api/sg/settings`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, salary_amount: Number(document.getElementById('ob-salary').value||0),
-        payday_day: Number(document.getElementById('ob-payday').value||25),
-        protected_fund: Number(document.getElementById('ob-protected').value||0),
-        checkin_interval: Number(document.getElementById('ob-interval').value||10)
+        username: USERNAME,
+        monthly_budget: Number(document.getElementById('ob-budget').value || 3000000),
+        salary_amount: Number(document.getElementById('ob-salary').value || 0),
+        payday_day: Number(document.getElementById('ob-payday').value || 25),
+        protected_fund: 0,
+        checkin_interval: Number(document.getElementById('ob-interval').value || 10)
       })});
       await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, account_name: accName, account_type: 'Liquid Cash', balance: accBal, cost_basis: accBal
+        username: USERNAME, account_name: accName, account_type: 'Liquid Cash', balance: accBal, cost_basis: accBal, gold_grams: 0
       })});
       loadDashboard();
     }
 
     async function saveSettings() {
       await fetch(`${API}/api/sg/settings`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, salary_amount: Number(document.getElementById('set-salary').value||0),
-        payday_day: Number(document.getElementById('set-payday').value||25),
-        protected_fund: Number(document.getElementById('set-protected').value||0),
-        checkin_interval: Number(document.getElementById('set-interval').value||10)
+        username: USERNAME,
+        monthly_budget: Number(document.getElementById('set-budget').value || 3000000),
+        salary_amount: Number(document.getElementById('set-salary').value || 0),
+        payday_day: Number(document.getElementById('set-payday').value || 25),
+        protected_fund: 0,
+        checkin_interval: Number(document.getElementById('set-interval').value || 10)
       })});
       toggleSettingsModal(); loadDashboard();
     }
 
     async function startNewCycle() {
-      if (!confirm('Reset semua tagihan bulanan menjadi Unpaid untuk siklus gajian baru?')) return;
+      if (!confirm('Mulai siklus baru? Budget operasional akan di-reset penuh & semua tagihan kembali ke Unpaid.')) return;
       await fetch(`${API}/api/sg/new-cycle/${USERNAME}`, { method:'POST' });
+      toggleSettingsModal(); loadDashboard();
+    }
+
+    async function addCashflow() {
+      const flow_type = document.getElementById('cf-type').value;
+      const description = document.getElementById('cf-desc').value.trim();
+      const amount = Number(document.getElementById('cf-amt').value || 0);
+      const flow_date = document.getElementById('cf-date').value || null;
+      const accVal = document.getElementById('cf-acc').value;
+      if (!description || amount === 0) return alert('Isi keterangan & nominal dulu.');
+      await fetch(`${API}/api/sg/cashflows`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+        username: USERNAME, flow_date, flow_type, description, amount, account_id: accVal ? Number(accVal) : null
+      })});
+      document.getElementById('cf-desc').value = '';
+      document.getElementById('cf-amt').value = '';
       loadDashboard();
     }
+
+    async function delCashflow(id) { await fetch(`${API}/api/sg/cashflows/${id}`, { method:'DELETE' }); loadDashboard(); }
 
     async function addAccount() {
       const name = document.getElementById('new-acc-name').value.trim();
@@ -568,32 +792,42 @@
       const bal = Number(document.getElementById('new-acc-bal').value || 0);
       const costRaw = document.getElementById('new-acc-cost').value;
       const cost_basis = costRaw !== '' ? Number(costRaw) : bal;
-      if (!name) return;
+      const gold_grams = type === 'Gold (Emas)' ? Number(document.getElementById('new-acc-grams').value || 0) : 0;
+      if (!name) return alert('Isi nama rekening/aset dulu.');
       await fetch(`${API}/api/sg/accounts`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, account_name: name, account_type: type, balance: bal, cost_basis
+        username: USERNAME, account_name: name, account_type: type, balance: bal, cost_basis, gold_grams
       })});
       document.getElementById('new-acc-name').value = '';
       document.getElementById('new-acc-bal').value = '';
       document.getElementById('new-acc-cost').value = '';
+      document.getElementById('new-acc-grams').value = '';
+      document.getElementById('new-acc-gold-price').value = '';
       loadDashboard();
     }
 
-    async function delAccount(id) { await fetch(`${API}/api/sg/accounts/${id}`, { method:'DELETE' }); loadDashboard(); }
+    async function delAccount(id) {
+      if (!confirm('Hapus rekening/aset ini?')) return;
+      await fetch(`${API}/api/sg/accounts/${id}`, { method:'DELETE' });
+      loadDashboard();
+    }
 
     async function submitCheckin() {
       const inputs = document.querySelectorAll('.ci-acc-input');
       const accounts = Array.from(inputs).map(el => {
         const id = Number(el.dataset.id);
         const topupEl = document.getElementById('ci-topup-' + id);
-        return { id, account_name: el.dataset.name, balance: Number(el.value || 0), topup: topupEl ? Number(topupEl.value || 0) : 0 };
+        const gramsEl = document.getElementById('ci-grams-' + id);
+        return {
+          id,
+          account_name: el.dataset.name,
+          balance: Number(el.value || 0),
+          topup: topupEl ? Number(topupEl.value || 0) : 0,
+          gold_grams: gramsEl ? Number(gramsEl.value || 0) : null
+        };
       });
       await fetch(`${API}/api/sg/checkin`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
-        username: USERNAME, accounts,
-        known_income: Number(document.getElementById('ci-income').value || 0),
-        known_expenses: Number(document.getElementById('ci-expense').value || 0)
+        username: USERNAME, accounts, known_income: 0, known_expenses: 0
       })});
-      document.getElementById('ci-income').value = 0;
-      document.getElementById('ci-expense').value = 0;
       alert('Check-in saldo berhasil disimpan!');
       loadDashboard();
     }

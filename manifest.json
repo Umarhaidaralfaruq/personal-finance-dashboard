@@ -1,0 +1,23 @@
+
+{
+  "name": "SisaGaji - Atur Hari Ini, Tenang Esok Nanti",
+  "short_name": "SisaGaji",
+  "description": "Aplikasi pencatat dan pengelola keuangan pribadi untuk membantu mengatur pemasukan, pengeluaran, tabungan, dan target finansial dengan lebih mudah.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#102B55",
+  "icons": [
+    {
+      "src": "SisaGaji.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "SisaGaji.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

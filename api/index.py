@@ -179,17 +179,29 @@ def get_dashboard(username: str):
 
     # 2. Dana Operasional (Budget-Based: dikurangi Tagihan, Arus Kas Besar Keluar, & Belanja Check-in siklus ini)
     cycle_start = settings.get("cycle_start_date") or date.today().isoformat()
+    cycle_reset_at = settings.get("cycle_reset_at")
     monthly_budget = float(settings.get("monthly_budget") or 0)
     total_fixed_cycle = sum(float(f["amount"]) for f in fixed_expenses)
     unpaid_fixed = sum(float(f["amount"]) for f in fixed_expenses if f["status"] == "unpaid")
-    cycle_large_expenses = sum(
-        float(cf["amount"]) for cf in cashflows
-        if cf["flow_type"] == "expense" and str(cf["flow_date"]) >= str(cycle_start)
-    )
-    cycle_checkin_spending = sum(
-        max(0.0, float(c.get("estimated_spending") or 0)) for c in checkins
-        if str(c["checkin_date"]) >= str(cycle_start)
-    )
+
+    if cycle_reset_at:
+        cycle_large_expenses = sum(
+            float(cf["amount"]) for cf in cashflows
+            if cf["flow_type"] == "expense" and str(cf.get("created_at") or "") > str(cycle_reset_at)
+        )
+        cycle_checkin_spending = sum(
+            max(0.0, float(c.get("estimated_spending") or 0)) for c in checkins
+            if str(c.get("created_at") or "") > str(cycle_reset_at)
+        )
+    else:
+        cycle_large_expenses = sum(
+            float(cf["amount"]) for cf in cashflows
+            if cf["flow_type"] == "expense" and str(cf["flow_date"]) >= str(cycle_start)
+        )
+        cycle_checkin_spending = sum(
+            max(0.0, float(c.get("estimated_spending") or 0)) for c in checkins
+            if str(c["checkin_date"]) >= str(cycle_start)
+        )
 
     used_operational = total_fixed_cycle + cycle_large_expenses + cycle_checkin_spending
     operational_fund = monthly_budget - used_operational
@@ -487,7 +499,10 @@ def submit_checkin(req: CheckinRequest):
 @app.post("/api/sg/new-cycle/{username}")
 def start_new_cycle(username: str):
     supabase.table("sg_fixed_expenses").update({"status": "unpaid", "reconciled": False}).eq("username", username).execute()
-    supabase.table("sg_settings").update({"cycle_start_date": date.today().isoformat()}).eq("username", username).execute()
+    supabase.table("sg_settings").update({
+        "cycle_start_date": date.today().isoformat(),
+        "cycle_reset_at": datetime.utcnow().isoformat()
+    }).eq("username", username).execute()
     return {"status": "success", "message": "Siklus baru dimulai! Budget operasional di-reset & tagihan kembali ke unpaid."}
 
 # ================= ADMIN ROUTES =================
